@@ -26,6 +26,28 @@ async function run(http: FakeHttp, action: string, args: Record<string, unknown>
   return answer;
 }
 
+const TEXTAREA = "com.atlassian.jira.plugin.system.customfieldtypes:textarea";
+const TEXTFIELD = "com.atlassian.jira.plugin.system.customfieldtypes:textfield";
+
+const typesPage = (id: string, name: string) => ({
+  issueTypes: [{ id, name, description: "", iconUrl: "https://acme.atlassian.net/i.png", self: `https://acme.atlassian.net/rest/api/3/issueType/${id}`, subtask: false, hierarchyLevel: 0 }],
+  maxResults: 200,
+  startAt: 0,
+  total: 1,
+});
+
+const fieldMeta = (key: string, name: string, required: boolean, schema: Record<string, unknown>) => ({
+  fieldId: key,
+  key,
+  name,
+  operations: ["set"],
+  required,
+  hasDefaultValue: false,
+  schema,
+});
+
+const fieldsPage = (fields: unknown[]) => ({ fields, maxResults: 200, startAt: 0, total: fields.length });
+
 const bodyOf = (http: FakeHttp, method: string, part: string) => JSON.parse(http.sentTo(method, part)[0]?.body ?? "null");
 
 test("the service account alternative asks for the site, the email and a scoped token", async () => {
@@ -83,6 +105,13 @@ test("an issue is read from the REST API with basic auth and its document become
   expect(sent.headers?.authorization).toBe(BASIC);
 });
 
+test("the last page of the enhanced search has no token and ends the search", async () => {
+  const page = { isLast: true, issues: [{ id: "13", key: "BIG-3", self: `${API}/issue/13`, fields: { summary: "x", status: { name: "Feito" } } }] };
+  const found = await run(new FakeHttp().once("POST", "/search/jql", 200, page), "tracker.search", { query: "login" });
+  expect(found.cursor).toBeNull();
+  expect(found.issues.map((issue: { ref: string }) => issue.ref)).toEqual(["BIG-3"]);
+});
+
 test("search posts the jql to the enhanced search and pages by its token", async () => {
   const page = { isLast: false, nextPageToken: "t2", issues: [{ key: "BIG-3", fields: { summary: "x", status: { name: "Feito" } } }] };
   const http = new FakeHttp().once("POST", "/search/jql", 200, page);
@@ -99,9 +128,9 @@ test("search posts the jql to the enhanced search and pages by its token", async
 });
 
 test("a created issue is posted with its fields and a markdown description as a document", async () => {
-  const types = { issueTypes: [{ id: "2", name: "História", hierarchyLevel: 0 }] };
+  const types = typesPage("2", "História");
   const http = new FakeHttp()
-    .once("POST", "/search/jql", 200, { issues: [] })
+    .once("POST", "/search/jql", 200, { isLast: true, issues: [] })
     .once("GET", "/issue/createmeta/BIG/issuetypes", 200, types)
     .once("GET", "/project/BIG/statuses", 200, [])
     .once("POST", "/rest/api/3/issue", 201, { id: "11", key: "BIG-11" });
@@ -117,6 +146,44 @@ test("a created issue is posted with its fields and a markdown description as a 
       labels: ["x", await label("k2")],
     },
   });
+});
+
+test("a rich-text custom field is sent as a document and a single-line one as text", async () => {
+  const meta = fieldsPage([
+    fieldMeta("customfield_1", "Área", false, { type: "string", custom: TEXTFIELD, customId: 1 }),
+    fieldMeta("customfield_2", "Notas", false, { type: "string", custom: TEXTAREA, customId: 2 }),
+  ]);
+  const http = new FakeHttp()
+    .once("POST", "/search/jql", 200, { isLast: true, issues: [] })
+    .always("GET", "/issue/createmeta/BIG/issuetypes/2", 200, meta)
+    .always("GET", "/issue/createmeta/BIG/issuetypes", 200, typesPage("2", "Task"))
+    .always("GET", "/project/BIG/statuses", 200, [])
+    .once("POST", "/rest/api/3/issue", 201, { id: "12", key: "BIG-12", self: `${API}/issue/12` });
+  const fields = { customfield_1: "*curto*", customfield_2: "nota *leve*" };
+  const answer = await run(http, "tracker.create_issue", { title: "T", fields }, "k4");
+  expect(answer.ref).toBe("BIG-12");
+  const sent = bodyOf(http, "POST", "/rest/api/3/issue").fields;
+  expect(sent.customfield_1).toBe("*curto*");
+  expect(sent.customfield_2).toEqual({
+    type: "doc",
+    version: 1,
+    content: [{ type: "paragraph", content: [{ type: "text", text: "nota " }, { type: "text", text: "leve", marks: [{ type: "em" }] }] }],
+  });
+});
+
+test("an update reads the edit metadata and sends rich-text custom fields as documents", async () => {
+  const editmeta = {
+    fields: {
+      customfield_1: { key: "customfield_1", name: "Área", operations: ["set"], required: false, schema: { type: "string", custom: TEXTFIELD, customId: 1 } },
+      customfield_2: { key: "customfield_2", name: "Notas", operations: ["set"], required: false, schema: { type: "string", custom: TEXTAREA, customId: 2 } },
+    },
+  };
+  const http = new FakeHttp()
+    .once("GET", "/issue/BIG-1/editmeta", 200, editmeta)
+    .once("PUT", "/issue/BIG-1", 200, { id: "10", key: "BIG-1", fields: { summary: "S", status: { name: "A fazer" } } });
+  await run(http, "tracker.update_issue", { issue: "BIG-1", fields: { customfield_1: "a", customfield_2: "b" } });
+  expect(http.sentTo("GET", "/editmeta")[0].url).toBe(`${API}/issue/BIG-1/editmeta`);
+  expect(bodyOf(http, "PUT", "/issue/BIG-1")).toEqual({ fields: { customfield_1: "a", customfield_2: adf("b") } });
 });
 
 test("an update puts the fields and reads back the issue", async () => {
@@ -167,8 +234,12 @@ test("projects, statuses and required fields come from their REST endpoints", as
   const listed = [{ id: "1", name: "Bug", statuses: [{ id: "3", name: "Feito", statusCategory: { key: "done" } }] }];
   const statuses = new FakeHttp().once("GET", "/project/BIG/statuses", 200, listed);
   expect(await run(statuses, "tracker.statuses", {})).toEqual([{ id: "3", name: "Feito", category: "done" }]);
-  const types = { issueTypes: [{ id: "2", name: "Task", hierarchyLevel: 0 }] };
-  const required = { fields: [{ key: "customfield_1", name: "Área", required: true, schema: { type: "string" } }, { key: "summary", required: true }] };
+  const types = typesPage("2", "Task");
+  const required = fieldsPage([
+    fieldMeta("customfield_1", "Área", true, { type: "string", custom: TEXTFIELD, customId: 1 }),
+    fieldMeta("summary", "Summary", true, { type: "string", system: "summary" }),
+    fieldMeta("customfield_2", "Notas", false, { type: "string", custom: TEXTAREA, customId: 2 }),
+  ]);
   const fields = new FakeHttp()
     .once("GET", "/issuetypes/2", 200, required)
     .always("GET", "/issue/createmeta/BIG/issuetypes", 200, types)
@@ -225,7 +296,7 @@ test("attachments of a service account go through the gateway with basic auth", 
 test("markdown becomes a document that reads back as the same markdown", () => {
   const markdown = [
     "## Critérios",
-    "uma linha com `code`, **forte**, ~~riscado~~ e [link](https://x.y)\nsegunda linha",
+    "uma linha com `code`, **forte**, *leve*, ~~riscado~~ e [link](https://x.y)\nsegunda linha",
     "- a\n- b",
     "1. c\n2. d",
     "```ts\nconst x = 1;\n```",
@@ -234,4 +305,7 @@ test("markdown becomes a document that reads back as the same markdown", () => {
   ].join("\n\n");
   expect(adfToMarkdown(markdownToAdf(markdown))).toBe(markdown);
   expect(markdownToAdf("")).toEqual({ type: "doc", version: 1, content: [] });
+  const em = [{ type: "em" }];
+  expect(markdownToAdf("_a_ e *b*").content[0].content).toEqual([{ type: "text", text: "a", marks: em }, { type: "text", text: " e " }, { type: "text", text: "b", marks: em }]);
+  expect(markdownToAdf("snake_case_name e 2 * 3 * 4").content[0].content).toEqual([{ type: "text", text: "snake_case_name e 2 * 3 * 4" }]);
 });

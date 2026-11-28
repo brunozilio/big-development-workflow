@@ -1,7 +1,7 @@
 import { ActionError, type Response, classify, fail, isObject, json, send } from "sdk/connectors/index.ts";
 import type { Api } from "./api.ts";
 import { restBase } from "./api.ts";
-import { markdownToAdf } from "./markdown.ts";
+import { markdownToAdf, richText } from "./markdown.ts";
 
 type Args = Record<string, any>;
 type Query = Record<string, unknown>;
@@ -47,10 +47,19 @@ const issuePath = (args: Args) => `issue/${part(args.issueIdOrKey)}`;
 
 const adfOf = (value: unknown) => (typeof value === "string" ? markdownToAdf(value) : value);
 
-function withAdf(fields: unknown): Args {
-  const given: Args = isObject(fields) ? { ...fields } : {};
-  if ("description" in given) given.description = adfOf(given.description);
-  if ("environment" in given) given.environment = adfOf(given.environment);
+const CUSTOM = /^customfield_\d+$/;
+
+function richFields(api: Api, args: Args, given: Args): string[] {
+  const wanted = Object.keys(given).filter((key) => CUSTOM.test(key) && typeof given[key] === "string");
+  if (wanted.length === 0) return [];
+  const meta = rest(api, "GET", `${issuePath(args)}/editmeta`);
+  const fields = isObject(meta?.fields) ? meta.fields : {};
+  return wanted.filter((key) => richText(fields[key]));
+}
+
+function withAdf(api: Api, args: Args): Args {
+  const given: Args = isObject(args.fields) ? { ...args.fields } : {};
+  for (const key of ["description", "environment", ...richFields(api, args, given)]) if (key in given) given[key] = adfOf(given[key]);
   return given;
 }
 
@@ -82,7 +91,7 @@ const TOOLS: Record<string, Route> = {
   getJiraIssue: (api, args) => rest(api, "GET", issuePath(args), { fields: args.fields, expand: args.expand }),
   searchJiraIssuesUsingJql: searched,
   createJiraIssue: created,
-  editJiraIssue: (api, args) => rest(api, "PUT", issuePath(args), { returnIssue: "true" }, { fields: withAdf(args.fields) }),
+  editJiraIssue: (api, args) => rest(api, "PUT", issuePath(args), { returnIssue: "true" }, { fields: withAdf(api, args) }),
   createIssueLink: linked,
   transitionJiraIssue: (api, args) => rest(api, "POST", `${issuePath(args)}/transitions`, {}, { transition: { id: String(args.transitionId) } }),
   listJiraIssueComments: (api, args) => rest(api, "GET", `${issuePath(args)}/comment`, { orderBy: args.orderBy, maxResults: args.maxResults }),

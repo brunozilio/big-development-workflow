@@ -2,6 +2,7 @@ import { fail, isObject, kindOf as errorKind, optionalText, sameAscii, textAt } 
 import { items } from "sdk/connectors/mcp.ts";
 import { type Api, jqlKey, projectOf, search, tool } from "./api.ts";
 import { ISSUE_TYPES, STATUSES, TYPE_FIELDS, foundList, idOf, read } from "./operations.ts";
+import { markdownToAdf, richText } from "./markdown.ts";
 import { childType, schema } from "./schema.ts";
 
 const FILLED = ["project", "issuetype", "summary", "description", "parent", "labels"];
@@ -106,11 +107,15 @@ function fieldKey(field): string {
   return key === "" ? textAt(field, "/fieldId") : key;
 }
 
-function required(api: Api, project: string, kind: string): Args[] {
+function typeFields(api: Api, project: string, kind: string): Args[] {
   const issueTypeId = issueType(api, project, kind);
   const inputs = { projectIdOrKey: project, issueTypeId, requiredFieldsOnly: true, maxResults: 200 };
   const [, answer] = read(api, TYPE_FIELDS, inputs);
-  return foundList(answer, ["fields", "values"])
+  return foundList(answer, ["fields", "values"]);
+}
+
+function required(api: Api, project: string, kind: string): Args[] {
+  return typeFields(api, project, kind)
     .filter((field) => field?.required !== false && field?.hasDefaultValue !== true)
     .filter((field) => !FILLED.includes(fieldKey(field)));
 }
@@ -141,8 +146,9 @@ function one(kind: string, choices: boolean, text: string) {
   return text;
 }
 
-function shaped(field, value) {
+function shaped(api: Api, field, value) {
   if (field === undefined || typeof value !== "string") return value;
+  if (api.rest && richText(field)) return markdownToAdf(value);
   const choices = items(field, "allowedValues").length > 0;
   const kind = textAt(field, "/schema/type");
   if (kind === "array") return [one(textAt(field, "/schema/items"), choices, value)];
@@ -152,8 +158,8 @@ function shaped(field, value) {
 export function extra(api: Api, project: string, args: Args) {
   const given = args?.fields;
   if (!isObject(given) || Object.keys(given).length === 0) return null;
-  const known = required(api, project, kindOf(api, project, args));
+  const known = typeFields(api, project, kindOf(api, project, args));
   const sent: Args = {};
-  for (const [key, value] of Object.entries(given)) sent[key] = shaped(known.find((field) => fieldKey(field) === key), value);
+  for (const [key, value] of Object.entries(given)) sent[key] = shaped(api, known.find((field) => fieldKey(field) === key), value);
   return sent;
 }

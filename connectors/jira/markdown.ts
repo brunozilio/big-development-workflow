@@ -1,6 +1,8 @@
 type Node = Record<string, any>;
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\[[^\]\n]+\]\([^)\s]+\))/;
+const INLINE =
+  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\[[^\]\n]+\]\([^)\s]+\))|((?<![\w*])\*[^\s*](?:[^*\n]*[^\s*])?\*(?![\w*]))|((?<!\w)_[^\s_](?:[^_\n]*[^\s_])?_(?!\w))/;
+const RICH_TEXT = "com.atlassian.jira.plugin.system.customfieldtypes:textarea";
 const FENCE = /^\s*```\s*([\w+-]*)\s*$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const RULE = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
@@ -14,6 +16,7 @@ function token(found: string): Node {
   if (found.startsWith("`")) return text(found.slice(1, -1), [{ type: "code" }]);
   if (found.startsWith("**")) return text(found.slice(2, -2), [{ type: "strong" }]);
   if (found.startsWith("~~")) return text(found.slice(2, -2), [{ type: "strike" }]);
+  if (found.startsWith("*") || found.startsWith("_")) return text(found.slice(1, -1), [{ type: "em" }]);
   const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(found);
   return link === null ? text(found) : text(link[1], [{ type: "link", attrs: { href: link[2] } }]);
 }
@@ -92,4 +95,9 @@ export function markdownToAdf(markdown: string): Node {
     at = next;
   }
   return { type: "doc", version: 1, content };
+}
+
+export function richText(field: unknown): boolean {
+  const custom = (field as Node)?.schema?.custom;
+  return custom === RICH_TEXT;
 }
