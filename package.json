@@ -1,0 +1,9 @@
+{
+  "name": "big-development-workflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sdk": "big sdk install node_modules/@brunozilio/sdk",
+    "test": "bun test"
+  }
+}

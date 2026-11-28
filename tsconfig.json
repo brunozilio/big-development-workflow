@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": false,
+    "types": ["bun-types"],
+    "baseUrl": ".",
+    "paths": {
+      "sdk": ["node_modules/@brunozilio/sdk/content/sdk/index.js"],
+      "sdk/*": ["node_modules/@brunozilio/sdk/content/sdk/*"]
+    }
+  }
+}
