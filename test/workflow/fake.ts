@@ -1,0 +1,227 @@
+import type { Command, Json } from "./harness.ts";
+
+const or = (value: Json): Json => (value === undefined ? null : value);
+
+export function tester(args: Json): Json {
+  const prompt = typeof args?.input?.prompt === "string" ? args.input.prompt : "";
+  if (prompt.startsWith("Automate")) {
+    const results = [{ case: "Z-T1", status: "passed", evidence: "api.spec.ts passou" }];
+    return { text: "", session: "test-2", output: { results } };
+  }
+  const cases = [
+    {
+      title: "Cadastrar cliente pela API",
+      kind: "api",
+      objective: "salva",
+      given: ["nenhum cliente Ana"],
+      when: ["envio POST /clientes com nome=Ana"],
+      then: ["a resposta tem status 201", "Ana fica gravada"],
+    },
+  ];
+  return { text: "", session: "test-1", output: { cases } };
+}
+
+export function agent(args: Json): Json {
+  switch (args?.name) {
+    case "planner":
+      return { text: "plano", session: "plan-1", output: { plan: "1. mudar x", title: "Corrigir x" } };
+    case "developer":
+      return { text: "feito", session: "dev-1", output: { branch: "item/i1" } };
+    case "release":
+      return { text: "", session: "rel-1", output: { notes: "## Notas\n- x corrigido" } };
+    case "verifier":
+      return { text: "✓ x\nVEREDITO: APROVADO", session: "ver-1", output: null };
+    case "tester":
+      return tester(args);
+    default:
+      return { text: "", session: "other", output: null };
+  }
+}
+
+const REVIEW_COMMENTS = [
+  { id: "c1", thread: "t1", path: "src/a.rs", line: 3, author: "ana", body: "trate o erro", resolved: false, at: "" },
+  { id: "c2", thread: "t2", path: "src/b.rs", line: 1, author: "ana", body: "resolvido", resolved: true, at: "" },
+];
+
+const SCHEMA = {
+  default: "Tarefa",
+  types: [
+    {
+      name: "Tarefa",
+      level: 1,
+      children: [],
+      statuses: [
+        { name: "A fazer", category: "todo" },
+        { name: "Fazendo", category: "doing" },
+        { name: "Feito", category: "done" },
+      ],
+    },
+  ],
+};
+
+export class Fake {
+  rejectDeploy = false;
+  lintRuns = 0;
+  ciRuns = 0;
+  reviews = 0;
+  releasePolls = 0;
+  deploymentsListed = 0;
+
+  constructor(given: Partial<Pick<Fake, "rejectDeploy" | "reviews">> = {}) {
+    Object.assign(this, given);
+  }
+
+  reply(command: Command): Json | undefined {
+    const args = command.args;
+    switch (command.kind) {
+      case "agent":
+        return agent(args);
+      case "exec":
+        return this.exec(args);
+      case "call":
+        return this.call(args);
+      case "wait.poll":
+        return this.poll(args);
+      case "wait.human":
+        return this.human(args);
+      case "event":
+        return undefined;
+      default:
+        return null;
+    }
+  }
+
+  exec(args: Json): Json {
+    const lint = args?.command === "lint";
+    if (lint) this.lintRuns += 1;
+    const failing = lint && this.lintRuns === 1;
+    const output = failing ? "lint: erro em src/a.rs" : "ok";
+    return { code: failing ? 1 : 0, output, stdout: output, stderr: "" };
+  }
+
+  call(args: Json): Json {
+    const inner = args?.args ?? {};
+    const key = `${args?.capability}.${args?.action}`;
+    switch (key) {
+      case "tracker.create_issue":
+        return { ref: "T-9", title: or(inner.title), status: "A fazer", url: "https://tracker/T-9" };
+      case "code.open_pull_request":
+        return {
+          ref: "PR-7",
+          number: 7,
+          title: or(inner.title),
+          body: or(inner.body),
+          url: "https://code/7",
+          head: or(inner.head),
+          base: "main",
+          state: "open",
+          draft: false,
+          mergeable: true,
+          checks: [],
+          updated: "",
+        };
+      case "pipelines.runs":
+        if (inner.ref === "abc") return [{ ref: "REL-1", state: "running" }];
+        this.ciRuns += 1;
+        return Array.from({ length: this.ciRuns }, (_, at) => ({ ref: `CI-${this.ciRuns - at}`, state: "running" }));
+      case "pipelines.pending_deployments":
+        this.deploymentsListed += 1;
+        if (this.deploymentsListed > 1) return [];
+        return [{ id: "D1", environment: "producao", run: "REL-1", reviewers: [], canApprove: true }];
+      case "code.review_comments":
+        return REVIEW_COMMENTS;
+      case "code.merge":
+        return { merged: true, sha: "abc" };
+      case "tracker.issue":
+        return { ref: or(inner.issue), id: "10009", title: "x", status: "A fazer", url: "", type: "Tarefa" };
+      case "tracker.schema":
+        return SCHEMA;
+      case "tests.create_case":
+        return { ref: "Z-T1", title: or(inner.title), url: "https://tests/Z-T1" };
+      case "tests.create_cycle":
+        return { ref: "Z-R1", url: "https://tests/Z-R1" };
+      case "tests.cases":
+        return [];
+      default:
+        return { ok: true };
+    }
+  }
+
+  poll(args: Json): Json {
+    const run = typeof args?.call?.args?.run === "string" ? args.call.args.run : "";
+    if (run.startsWith("CI-")) return { ref: run, state: "passed", jobs: [] };
+    this.releasePolls += 1;
+    return { ref: run, state: this.releasePolls === 1 ? "waiting" : "passed", jobs: [] };
+  }
+
+  human(args: Json): Json {
+    const view: Json[] = Array.isArray(args?.view) ? args.view : [];
+    const has = (kind: string) => view.some((block) => block?.type === kind);
+    const buttons: Json[] = view.flatMap((block) => (Array.isArray(block?.buttons) ? block.buttons : []));
+    const offers = (id: string) => buttons.some((button) => button?.id === id);
+    if (has("review")) {
+      this.reviews += 1;
+      if (this.reviews === 1) return { action: "request_changes", values: { body: "faltou teste" }, by: "ana" };
+      return { action: "approve", values: {}, by: "ana" };
+    }
+    if (has("merge")) return { action: "merge", values: { method: "squash" }, by: "ana" };
+    if (view.some((block) => block?.approve === "approve_cases")) return { action: "approve_cases", values: {}, by: "ana" };
+    if (view.some((block) => block?.type === "form" && block?.fields?.[0]?.name === "reason")) {
+      return { action: "submit", values: { reason: "janela de congelamento" }, by: "ana" };
+    }
+    if (offers("approve_deploy")) {
+      return { action: this.rejectDeploy ? "reject_deploy" : "approve_deploy", values: {}, by: "ana" };
+    }
+    return { action: "cancel", values: {}, by: "ana" };
+  }
+}
+
+export function item(issue: Json): Json {
+  return { id: "i1", workflow: "entrega", title: "x", labels: [], branch: null, issue, input: null, checks: ["lint", "test"] };
+}
+
+const coded = (value: string) => ({ connection: "cw", value, capabilities: ["code", "pipelines"] });
+
+export function applicationItem(): Json {
+  const chosen = item(null);
+  chosen.application = {
+    id: "app",
+    name: "Loja",
+    repositories: [
+      { id: "web", directory: "/src/web", bindings: { code: coded("acme/web") }, run: "bun dev", verify: ["lint", "test"] },
+      { id: "api", directory: "/src/api", bindings: { code: coded("acme/api") }, verify: ["cargo test"] },
+      { id: "docs", directory: "/src/docs", verify: [] },
+    ],
+  };
+  return chosen;
+}
+
+export function oneRepositoryItem(): Json {
+  const chosen = item(null);
+  chosen.application = {
+    id: "app",
+    name: "Loja",
+    repositories: [{ id: "web", directory: "/src/web", bindings: { code: coded("acme/web") } }],
+  };
+  return chosen;
+}
+
+export function pullRequestItem(): Json {
+  const chosen = oneRepositoryItem();
+  chosen.input = { sources: [{ kind: "pull_request", connection: "cx", subject: "acme/web#42", repository: "web" }] };
+  chosen.git = { web: { base: "main", head: "feature/y" } };
+  chosen.branch = "feature/y";
+  return chosen;
+}
+
+export function developed(args: Json): Json {
+  const done = agent(args);
+  if (args?.name === "developer") {
+    done.repositories = [
+      { id: "web", changed: true },
+      { id: "api", changed: true },
+      { id: "docs", changed: true },
+    ];
+  }
+  return done;
+}
