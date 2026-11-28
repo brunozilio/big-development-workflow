@@ -7,8 +7,8 @@ const WORKFLOWS = ["default", "pull-request", "security"];
 
 const RENAMED = `
 import { workflow, step } from "sdk";
-import { ticket } from "sdk/steps";
-import { issueOf } from "sdk/steps/context.js";
+import { ticket } from "../packages/dev/steps/index.js";
+import { issueOf } from "../packages/dev/steps/context.js";
 const read = step({ name: "read", async run(ctx, opts) { return ctx.pass({ seen: issueOf(ctx, opts) }); } });
 export default workflow({ name: "renomeado", steps: [ticket({ id: "chamado" }), read()] });
 `;
