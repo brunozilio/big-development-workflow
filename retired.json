@@ -96,6 +96,42 @@
       "becomes": {
         "review": "sdk/steps/general.js"
       }
+    },
+    {
+      "from": "sdk/steps/context.js",
+      "to": "packages/dev/steps/context.js",
+      "names": [
+        "DEPENDABOT",
+        "DESIGNED",
+        "FINISHED",
+        "PICTURED",
+        "SUCCEEDED",
+        "boundPullRequests",
+        "cloudFor",
+        "codeOptions",
+        "codeTargets",
+        "designBrief",
+        "designNote",
+        "environmentOf",
+        "failedLogs",
+        "findRun",
+        "issueBrief",
+        "lanesOf",
+        "linksIn",
+        "localizeStory",
+        "parsePlan",
+        "picturesOf",
+        "pipelineOptions",
+        "pullRequestsOf",
+        "readDesigns",
+        "readIssue",
+        "repoOf",
+        "settle",
+        "sourcePullRequestOf",
+        "sourcePullRequests",
+        "targetFields",
+        "trackerOptions"
+      ]
     }
   ]
 }
