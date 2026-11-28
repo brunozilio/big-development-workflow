@@ -1,5 +1,6 @@
 import { step, issue, markdown, form, actions } from "sdk";
-import { attempt, defined, effects, object, planOf, sourcesOf, unbound, waitOptions } from "sdk/steps/context.js";
+import { attempt, defined, effects, object, sourcesOf, unbound, waitOptions } from "sdk/steps/context.js";
+import { planOf } from "./context.js";
 
 const UNTRACKED = "No issue tracker is connected, so the item continues without an issue.";
 

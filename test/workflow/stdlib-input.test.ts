@@ -57,7 +57,7 @@ describe("where the ticket goes", () => {
 
 const CHECKED = `
 import { workflow } from "sdk";
-import { ticket } from "sdk/steps";
+import { ticket } from "../packages/dev/steps/index.js";
 export default workflow({
   name: "conferido",
   statuses: ["A fazer", "Pronto"],
@@ -246,7 +246,7 @@ describe("the cases already linked to the issue", () => {
 
 const ONLY_CASES = `
 import { workflow } from "sdk";
-import { cases } from "sdk/steps";
+import { cases } from "../packages/dev/steps/index.js";
 export default workflow({
   name: "so-casos",
   async run(ctx) {

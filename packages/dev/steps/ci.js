@@ -1,7 +1,8 @@
 import { step, pipeline, markdown } from "sdk";
 
 const NONE = "none";
-import { FINISHED, SUCCEEDED, branchOf, eachOf, failedLogs, findRun, object, pipelineOptions, pullRequestsOf, repoOf, settle, targetFields } from "sdk/steps/context.js";
+import { eachOf, object } from "sdk/steps/context.js";
+import { FINISHED, SUCCEEDED, branchOf, failedLogs, findRun, pipelineOptions, pullRequestsOf, repoOf, settle, targetFields } from "./context.js";
 
 function targetsOf(ctx, opts) {
   const prs = pullRequestsOf(ctx, opts);

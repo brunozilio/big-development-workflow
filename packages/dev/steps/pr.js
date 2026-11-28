@@ -1,6 +1,7 @@
 import { step, change, markdown } from "sdk";
 import { pullRequest } from "../output.ts";
-import { branchOf, codeOptions, codeTargets, defined, eachOf, effects, gitOf, issueOf, object, planOf, repoOf, source, sourcePullRequestOf, summaryLine, targetFields } from "sdk/steps/context.js";
+import { defined, eachOf, effects, gitOf, object, source, summaryLine } from "sdk/steps/context.js";
+import { branchOf, codeOptions, codeTargets, issueOf, planOf, repoOf, sourcePullRequestOf, targetFields } from "./context.js";
 
 function describe(summary, plan, issue, extra) {
   const parts = [summary || summaryLine(plan.story) || plan.title];

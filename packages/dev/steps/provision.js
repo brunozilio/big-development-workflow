@@ -1,5 +1,6 @@
 import { step, actions, chat, markdown, transitionArgs } from "sdk";
-import { agentOptions, attempt, branchOf, cloudFor, defined, effects, inLanguage, issueOf, lanesOf, object, planOf, pullRequestsOf, source, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, attempt, defined, effects, inLanguage, object, source, waitOptions } from "sdk/steps/context.js";
+import { branchOf, cloudFor, issueOf, lanesOf, planOf, pullRequestsOf } from "./context.js";
 
 const NONE = "The delivered change needs no new infrastructure.";
 

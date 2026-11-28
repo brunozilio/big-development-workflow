@@ -1,5 +1,6 @@
 import { step, actions, markdown, review as changes } from "sdk";
-import { agentOptions, codeOptions, defined, effects, inLanguage, object, planOf, pullRequestsOf, source, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, defined, effects, inLanguage, object, source, waitOptions } from "sdk/steps/context.js";
+import { codeOptions, planOf, pullRequestsOf } from "./context.js";
 
 const VERDICTS = ["approve", "request_changes", "comment"];
 

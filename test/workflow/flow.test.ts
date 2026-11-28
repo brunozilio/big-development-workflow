@@ -8,13 +8,13 @@ const LINK = "https://www.figma.com/design/AbC/App?node-id=1-2";
 
 const DELIVERED = `
 import { workflow } from "sdk";
-import { plan, develop } from "sdk/steps";
+import { plan, develop } from "../packages/dev/steps/index.js";
 export default workflow({ name: "delivered", steps: [plan(), develop()] });
 `;
 
 const PLANNED = `
 import { workflow } from "sdk";
-import { plan } from "sdk/steps";
+import { plan } from "../packages/dev/steps/index.js";
 export default workflow({ name: "planned", steps: [plan()] });
 `;
 

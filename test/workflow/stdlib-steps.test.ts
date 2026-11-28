@@ -75,7 +75,7 @@ describe("release", () => {
   test("a release without a deploy pipeline is skipped and still marks the item done", async () => {
     const text = `
 import { workflow } from "sdk";
-import { release } from "sdk/steps";
+import { release } from "../packages/dev/steps/index.js";
 export default workflow({
   name: "so-release",
   statuses: ["Feito"],
@@ -95,7 +95,7 @@ describe("checks", () => {
   test("checks without any command say so instead of an empty log", async () => {
     const text = `
 import { workflow } from "sdk";
-import { checks } from "sdk/steps";
+import { checks } from "../packages/dev/steps/index.js";
 export default workflow({
   name: "so-checks",
   async run(ctx) {
@@ -441,7 +441,7 @@ describe("pull request", () => {
   test("a pull request without pending work skips the developer", async () => {
     const text = `
 import { workflow } from "sdk";
-import { develop } from "sdk/steps";
+import { develop } from "../packages/dev/steps/index.js";
 export default workflow({
   name: "so-develop",
   async run(ctx) {
