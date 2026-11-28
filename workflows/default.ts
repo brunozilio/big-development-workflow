@@ -7,6 +7,7 @@ import { pullRequest } from "../packages/dev/output.ts";
 export default workflow({
   schema_version: 1,
   name: "entrega",
+  default: true,
   accepts: ["issue", "text"],
   output: pullRequest,
   triggers: [on("tracker.issue.created")],

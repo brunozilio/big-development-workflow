@@ -167,6 +167,7 @@ export default step({
   label: "Issue",
   icon: "sTicket",
   requires: "tracker",
+  provides: "issue",
   doing: "Creating issue",
   view: shown,
   async run(ctx, opts) {
