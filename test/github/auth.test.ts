@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 
 import { failure } from "../connector.ts";
-import { FakeHttp, creds, github, sections } from "./helpers.ts";
+import { FakeHttp, creds, github } from "./helpers.ts";
 
 test("the device flow uses the configured client and workflow scope", async () => {
-  const auth = (await github()).provider().auth;
+  const loaded = await github();
+  const auth = loaded.provider().auth;
   expect(auth.kind).toBe("device");
-  expect(auth.client_id).toBe(sections.github.client_id);
+  expect(auth.client_id).toBe(loaded.module.config.client_id.default);
   expect(auth.device_endpoint).toBe("https://github.com/login/device/code");
   expect(auth.scopes).toContain("workflow");
 });

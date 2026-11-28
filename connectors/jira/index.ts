@@ -1,4 +1,4 @@
-import { type Creds, type Language, type SecretPatterns, optionalText, pick, text, textAt, tokenAlternative, tokenField, unknownAction, words } from "sdk/connectors/index.ts";
+import { type ConfigSchema, type Creds, type Language, type SecretPatterns, optionalText, pick, text, textAt, tokenAlternative, tokenField, unknownAction, words } from "sdk/connectors/index.ts";
 import { binding, options, projectOptions, tracker } from "sdk/connectors/contracts.ts";
 import { items } from "sdk/connectors/mcp.ts";
 import { NO_SITES, apiOf, projectOf, siteApi } from "./api.ts";
@@ -14,6 +14,16 @@ import { comment, createIssue, issue, projectOptionsPage, projects, setImpedimen
 
 export { poll } from "./events.ts";
 export { events } from "./catalog.ts";
+
+export const config: ConfigSchema = {
+  mcp_url: { required: true, default: "https://mcp.atlassian.com/v2/mcp", description: "The Atlassian MCP server" },
+  rest_gateway: { required: true, default: "https://api.atlassian.com/ex/jira", description: "The REST gateway used for attachments" },
+  scopes: {
+    required: true,
+    default: "read:jira:agent-interface write:jira:agent-interface search:jira:agent-interface read:me read:account offline_access",
+    description: "The OAuth scopes, separated by spaces",
+  },
+};
 
 export function provider() {
   return {

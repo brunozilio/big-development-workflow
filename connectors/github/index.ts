@@ -1,4 +1,4 @@
-import { type Creds, type Language, pick, words, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
+import { type ConfigSchema, type Creds, type Language, pick, words, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
 import { bestMatch, binding, code, namesOf, options, pipelines } from "sdk/connectors/contracts.ts";
 import { api, get } from "./api.ts";
 import * as reviews from "./code.ts";
@@ -6,6 +6,14 @@ import * as runs from "./pipelines.ts";
 
 export { poll } from "./events.ts";
 export { events } from "./catalog.ts";
+
+export const config: ConfigSchema = {
+  client_id: { required: true, default: "178c6fc778ccc68e1d6a", description: "The OAuth app used by the device sign-in" },
+  device_endpoint: { required: true, default: "https://github.com/login/device/code", description: "Where the device sign-in starts" },
+  token_endpoint: { required: true, default: "https://github.com/login/oauth/access_token", description: "Where the device sign-in gets the token" },
+  scopes: { required: true, default: "repo read:org workflow", description: "The OAuth scopes, separated by spaces" },
+  api: { required: true, default: "https://api.github.com", description: "The REST API used when the connection names none" },
+};
 
 export function provider(_: unknown, ctx) {
   return {
@@ -73,7 +81,7 @@ const ACTIONS: Record<string, (connection: any, args: Record<string, any>, key: 
 const hostOf = (url: string): string => (/^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?([^/:?#]+)/i.exec(url)?.[1] ?? "").toLowerCase();
 
 function gitCredentials(creds: Creds, args: Record<string, any>, ctx) {
-  const api = hostOf(String(ctx.config.api ?? "https://api.github.com"));
+  const api = hostOf(String(ctx.config.api));
   const wanted = hostOf(String(args.url ?? ""));
   const host = api.replace(/^api\./, "");
   if (wanted === "" || (wanted !== host && wanted !== api)) return { username: "", password: "" };

@@ -52,10 +52,10 @@ const IMPACT_SEVERITIES: Record<string, string> = { BLOCKER: "blocker", HIGH: "c
 type Ctx = { config: { url: string; cloud?: string } } & Record<string, any>;
 
 export const config: ConfigSchema = {
-  url: { required: true, description: "The server used when none is entered" },
-  cloud: { description: "The cloud hosts, separated by spaces" },
-  loopback_from: { required: true, description: "The first port the sign-in listens on" },
-  loopback_to: { required: true, description: "The last port the sign-in listens on" },
+  url: { required: true, default: "https://sonarcloud.io", description: "The server used when none is entered" },
+  cloud: { default: "sonarcloud.io sonarqube.us", description: "The cloud hosts, separated by spaces" },
+  loopback_from: { required: true, default: "64120", description: "The first port the sign-in listens on" },
+  loopback_to: { required: true, default: "64130", description: "The last port the sign-in listens on" },
 };
 
 type Scheme = "bearer" | "basic";
