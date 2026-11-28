@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { ActionError } from "sdk/connectors/index.ts";
 
-import { connector, creds, failure } from "../connector.ts";
+import { connector, failure } from "../connector.ts";
 import { session } from "./fake.ts";
 import { CREDS, DEFAULT_FLAG_FIELD, SERVER, call, jira, label } from "./setup.ts";
 
@@ -183,21 +183,4 @@ test("the fake server refuses the tools only the first version had", () => {
   }
   expect(refusal("executeRead", { cloudId: "c1", name: "getVisibleJiraProjects" })).toContain("Unknown operation");
   expect(refusal("getJiraIssue", { issueIdOrKey: "BIG-1" })).toContain("cloudId is required");
-});
-
-test("an API token alternative is offered and its token reaches the MCP server", async () => {
-  const loaded = await jira();
-  const alternatives = loaded.alternatives("pt");
-  expect(alternatives).toHaveLength(1);
-  const [alternative] = alternatives;
-  expect(alternative.key).toBe("api_token");
-  expect(alternative.label).toBe("Usar API token");
-  expect(alternative.auth.kind).toBe("token");
-  expect(alternative.auth.form).toBe("basic");
-  expect(alternative.auth.fields.map((field: { name: string }) => field.name)).toEqual(["email", "token"]);
-  const fake = session([[{ id: "c1", url: "https://acme.atlassian.net", name: "acme" }], { values: [] }]);
-  const token = "Basic YW5hQGFjbWUuY29tOnQx";
-  const options = await (await jira(fake)).accounts(creds(token, {}));
-  expect(options).toHaveLength(1);
-  expect(fake.calls.map((sent) => sent.token)).toEqual([token, token]);
 });

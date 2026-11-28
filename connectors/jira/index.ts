@@ -1,7 +1,25 @@
-import { type ConfigSchema, type Creds, type Language, type SecretPatterns, optionalText, pick, text, textAt, tokenAlternative, tokenField, unknownAction, words } from "sdk/connectors/index.ts";
+import {
+  type ConfigSchema,
+  type Creds,
+  type Language,
+  type SecretPatterns,
+  fail,
+  json,
+  optionalText,
+  pick,
+  send,
+  setting,
+  settingField,
+  text,
+  textAt,
+  tokenAlternative,
+  tokenField,
+  unknownAction,
+  words,
+} from "sdk/connectors/index.ts";
 import { binding, options, projectOptions, tracker } from "sdk/connectors/contracts.ts";
 import { items } from "sdk/connectors/mcp.ts";
-import { NO_SITES, apiOf, projectOf, siteApi } from "./api.ts";
+import { NO_SITE, NO_SITES, NO_TENANT, apiOf, isService, projectOf, siteApi, siteUrl } from "./api.ts";
 
 export { messages } from "./api.ts";
 import { attach } from "./attach.ts";
@@ -17,7 +35,7 @@ export { events } from "./catalog.ts";
 
 export const config: ConfigSchema = {
   mcp_url: { required: true, default: "https://mcp.atlassian.com/v2/mcp", description: "The Atlassian MCP server" },
-  rest_gateway: { required: true, default: "https://api.atlassian.com/ex/jira", description: "The REST gateway used for attachments" },
+  rest_gateway: { required: true, default: "https://api.atlassian.com/ex/jira", description: "The Jira REST gateway, used by service account connections and for attachments" },
   scopes: {
     required: true,
     default: "read:jira:agent-interface write:jira:agent-interface search:jira:agent-interface read:me read:account offline_access",
@@ -53,18 +71,38 @@ export function presentation({ language }: { language: Language }) {
   };
 }
 
-export function alternatives({ language }: { language: Language }) {
-  const email = tokenField("email", pick(language, "Atlassian account email", "Correo de la cuenta de Atlassian", "E-mail da conta Atlassian"), "", false);
-  const help = pick(
+const SCOPES = "read:jira-work write:jira-work";
+
+function serviceHelp(language: Language): string {
+  return pick(
     language,
-    "At id.atlassian.com, open Security and create an API token. The organization admin must allow API tokens on the Rovo MCP server.",
-    "En id.atlassian.com, abre Seguridad y crea un API token. El admin de la organización debe permitir API tokens en el Rovo MCP server.",
-    "Em id.atlassian.com, abra Segurança e crie um API token. O admin da organização precisa permitir API token no Rovo MCP server.",
+    `In admin.atlassian.com, open Directory > Service accounts, create a service account and give it the Jira app role. In each Jira space it will work in, add it to the space's people with a role that can create and edit work items. Then open the service account, choose Create credentials > API token, set the expiry (up to 365 days) and select the scopes ${SCOPES}. Copy the token: Atlassian shows it only once.`,
+    `En admin.atlassian.com, abre Directorio > Cuentas de servicio, crea una cuenta de servicio y dale el rol de la app Jira. En cada espacio de Jira donde vaya a trabajar, agrégala a las personas del espacio con un rol que cree y edite elementos de trabajo. Luego abre la cuenta de servicio, elige Crear credenciales > API token, define el vencimiento (hasta 365 días) y selecciona los scopes ${SCOPES}. Copia el token: Atlassian lo muestra una sola vez.`,
+    `Em admin.atlassian.com, abra Diretório > Contas de serviço, crie uma conta de serviço e dê a ela o papel do app Jira. Em cada espaço do Jira onde ela vai trabalhar, adicione-a às pessoas do espaço com um papel que crie e edite itens de trabalho. Depois abra a conta de serviço, escolha Criar credenciais > API token, defina a validade (até 365 dias) e selecione os scopes ${SCOPES}. Copie o token: a Atlassian mostra só uma vez.`,
   );
-  const token = tokenField("token", pick(language, "Atlassian API token", "API token de Atlassian", "API token da Atlassian"), help, true);
-  const label = pick(language, "Use an API token", "Usar un API token", "Usar API token");
+}
+
+function serviceFields(language: Language) {
+  const site = settingField(
+    "site_url",
+    pick(language, "Jira site", "Sitio de Jira", "Site do Jira"),
+    pick(language, "The address of the site, for example https://acme.atlassian.net.", "La dirección del sitio, por ejemplo https://acme.atlassian.net.", "O endereço do site, por exemplo https://acme.atlassian.net."),
+  );
+  const email = tokenField(
+    "email",
+    pick(language, "Service account email", "Correo de la cuenta de servicio", "E-mail da conta de serviço"),
+    pick(language, "The email shown in the service account details in admin.atlassian.com.", "El correo que aparece en los detalles de la cuenta de servicio en admin.atlassian.com.", "O e-mail que aparece nos detalhes da conta de serviço em admin.atlassian.com."),
+    false,
+  );
+  const token = tokenField("token", pick(language, "Scoped API token", "API token con scopes", "API token com scopes"), serviceHelp(language), true);
+  return [site, email, token];
+}
+
+export function alternatives({ language }: { language: Language }) {
+  const label = pick(language, "Use a service account", "Usar una cuenta de servicio", "Usar conta de serviço");
   const site = pick(language, "Atlassian", "de Atlassian", "da Atlassian");
-  return [tokenAlternative(language, "api_token", label, site, [email, token], "basic")];
+  const found = tokenAlternative(language, "api_token", label, site, serviceFields(language), "basic");
+  return [{ ...found, auth: { ...found.auth, holder: "service" } }];
 }
 
 export const signIn = {
@@ -139,7 +177,23 @@ function projectsOf(ctx, token: string, id: string) {
   }
 }
 
+function tenantOf(ctx, site: string): string {
+  if (!/^https:\/\/[^/?#\s]+$/i.test(site)) fail("permanent", NO_TENANT);
+  const answer = send(ctx, { method: "GET", url: `${site}/_edge/tenant_info`, headers: { accept: "application/json" } });
+  const id = answer.status === 200 ? textAt(json(answer), "/cloudId") : "";
+  return id === "" ? fail("permanent", NO_TENANT) : id;
+}
+
+function serviceAccounts(ctx, creds: Creds) {
+  const given = siteUrl(setting(creds, "site_url") ?? fail("permanent", NO_SITE));
+  const site = /^[a-z][a-z0-9+.-]*:\/\//i.test(given) ? given : `https://${given}`;
+  const id = tenantOf(ctx, site);
+  const found = { cloudId: id, url: site, name: site.replace(/^https:\/\//i, "") };
+  return [{ id, label: siteLabel(found), settings: siteSettings(found, visibleProjects(siteApi(ctx, creds.token, id, site))) }];
+}
+
 export function accounts({ creds }: { creds: Creds }, ctx) {
+  if (isService(creds.token)) return serviceAccounts(ctx, creds);
   const answer = ctx.mcp.call({ url: ctx.config.mcp_url, token: creds.token, tool: "getAccessibleAtlassianResources", arguments: {} });
   const sites = items(answer, "resources").filter((site) => siteId(site) !== "");
   if (sites.length === 0) throw new Error(NO_SITES);
