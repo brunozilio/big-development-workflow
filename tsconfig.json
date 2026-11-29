@@ -6,11 +6,20 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": false,
-    "types": ["bun-types"],
-    "baseUrl": ".",
+    "types": [
+      "bun"
+    ],
     "paths": {
-      "sdk": ["node_modules/@brunozilio/sdk/content/sdk/index.js"],
-      "sdk/*": ["node_modules/@brunozilio/sdk/content/sdk/*"]
-    }
+      "sdk": [
+        "./node_modules/@brunozilio/sdk/content/sdk/index.js"
+      ],
+      "sdk/*": [
+        "./node_modules/@brunozilio/sdk/content/sdk/*"
+      ]
+    },
+    "rootDirs": [
+      ".",
+      "./node_modules/@brunozilio/sdk/content"
+    ]
   }
 }

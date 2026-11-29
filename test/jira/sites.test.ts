@@ -44,7 +44,7 @@ test("the first poll starts the cursor and later polls read changes since it", a
           id: "h1",
           created: "2024-01-02T10:00:00.000+0000",
           author: { displayName: "Ana" },
-          items: [{ field: "status", fromString: "Fazendo", toString: "Feito" }, { field: "labels" }],
+          items: [{ field: "status", fromString: "Fazendo", toString: "Feito" }, { field: "labels", fromString: null, toString: null }],
         },
       ],
     },
