@@ -1,4 +1,4 @@
-import { environments } from "../../environments.ts";
+import { environments } from "./environments.ts";
 
 export default {
   schema_version: 1,

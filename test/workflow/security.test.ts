@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { builtin } from "./content.ts";
 import { type Command, type Json, calls, drive, load } from "./harness.ts";
 
-const PATHS = ["workflows/security.ts", "packages/dev/steps/findings.js", "agents/security-fixer.ts"];
+const PATHS = ["workflows/security.ts", "steps/findings.js", "agents/security-fixer.ts"];
 
 const PROVIDERS = ["veracode", "snyk", "sonar", "github", "jira"];
 

@@ -57,7 +57,7 @@ describe("where the ticket goes", () => {
 
 const CHECKED = `
 import { workflow } from "sdk";
-import { ticket } from "../packages/dev/steps/index.js";
+import { ticket } from "../steps/index.js";
 export default workflow({
   name: "conferido",
   statuses: ["A fazer", "Pronto"],
@@ -246,7 +246,7 @@ describe("the cases already linked to the issue", () => {
 
 const ONLY_CASES = `
 import { workflow } from "sdk";
-import { cases } from "../packages/dev/steps/index.js";
+import { cases } from "../steps/index.js";
 export default workflow({
   name: "so-casos",
   async run(ctx) {
@@ -283,7 +283,7 @@ describe("a missing test connection", () => {
 
 const FIXED = `
 import { workflow } from "sdk";
-import { develop, review } from "../packages/dev/steps/index.js";
+import { develop, review } from "../steps/index.js";
 const feedback = { step: "review", outcome: "goto", data: { pr: "PR-7", comments: [
   { thread: "t1", path: "src/a.rs", line: 3, body: "trate o erro" },
   { thread: "t2", path: "src/b.rs", line: 1, body: "resolvido" },

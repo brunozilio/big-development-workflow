@@ -2,78 +2,74 @@
   "schema_version": 1,
   "imports": [
     {
-      "from": "packages/config.ts",
-      "to": "packages/dev/release.ts"
-    },
-    {
       "from": "sdk/steps/plan.js",
-      "to": "packages/dev/steps/plan.js"
+      "to": "steps/plan.js"
     },
     {
       "from": "sdk/steps/ticket.js",
-      "to": "packages/dev/steps/ticket.js"
+      "to": "steps/ticket.js"
     },
     {
       "from": "sdk/steps/cases.js",
-      "to": "packages/dev/steps/cases.js"
+      "to": "steps/cases.js"
     },
     {
       "from": "sdk/steps/develop.js",
-      "to": "packages/dev/steps/develop.js"
+      "to": "steps/develop.js"
     },
     {
       "from": "sdk/steps/checks.js",
-      "to": "packages/dev/steps/checks.js"
+      "to": "steps/checks.js"
     },
     {
       "from": "sdk/steps/verify.js",
-      "to": "packages/dev/steps/verify.js"
+      "to": "steps/verify.js"
     },
     {
       "from": "sdk/steps/e2e.js",
-      "to": "packages/dev/steps/e2e.js"
+      "to": "steps/e2e.js"
     },
     {
       "from": "sdk/steps/pr.js",
-      "to": "packages/dev/steps/pr.js"
+      "to": "steps/pr.js"
     },
     {
       "from": "sdk/steps/ci.js",
-      "to": "packages/dev/steps/ci.js"
+      "to": "steps/ci.js"
     },
     {
       "from": "sdk/steps/quality.js",
-      "to": "packages/dev/steps/quality.js"
+      "to": "steps/quality.js"
     },
     {
       "from": "sdk/steps/review.js",
-      "to": "packages/dev/steps/review.js"
+      "to": "steps/review.js"
     },
     {
       "from": "sdk/steps/provision.js",
-      "to": "packages/dev/steps/provision.js"
+      "to": "steps/provision.js"
     },
     {
       "from": "sdk/steps/merge.js",
-      "to": "packages/dev/steps/merge.js"
+      "to": "steps/merge.js"
     },
     {
       "from": "sdk/steps/release.js",
-      "to": "packages/dev/steps/release.js"
+      "to": "steps/release.js"
     },
     {
       "from": "sdk/steps/security.js",
-      "to": "packages/dev/steps/security.js"
+      "to": "steps/security.js"
     },
     {
       "from": "sdk/steps/findings.js",
-      "to": "packages/dev/steps/findings.js"
+      "to": "steps/findings.js"
     }
   ],
   "exports": [
     {
       "from": "sdk/steps/index.js",
-      "to": "packages/dev/steps/index.js",
+      "to": "steps/index.js",
       "names": [
         "plan",
         "ticket",
@@ -99,7 +95,7 @@
     },
     {
       "from": "sdk/steps/context.js",
-      "to": "packages/dev/steps/context.js",
+      "to": "steps/context.js",
       "names": [
         "DEPENDABOT",
         "DESIGNED",

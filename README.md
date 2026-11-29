@@ -1,6 +1,6 @@
 # big-development-workflow
 
-Agentes, workflows, pacote `packages/dev` e connectors (GitHub, Jira, SonarQube, Veracode) do fluxo de desenvolvimento.
+Agentes, workflows, steps do fluxo (`steps/`) e connectors (GitHub, Jira, SonarQube, Veracode) do fluxo de desenvolvimento.
 
 ## Usar no big
 

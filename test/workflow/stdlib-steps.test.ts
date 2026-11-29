@@ -75,7 +75,7 @@ describe("release", () => {
   test("a release without a deploy pipeline is skipped and still marks the item done", async () => {
     const text = `
 import { workflow } from "sdk";
-import { release } from "../packages/dev/steps/index.js";
+import { release } from "../steps/index.js";
 export default workflow({
   name: "so-release",
   statuses: ["Feito"],
@@ -95,7 +95,7 @@ describe("checks", () => {
   test("checks without any command say so instead of an empty log", async () => {
     const text = `
 import { workflow } from "sdk";
-import { checks } from "../packages/dev/steps/index.js";
+import { checks } from "../steps/index.js";
 export default workflow({
   name: "so-checks",
   async run(ctx) {
@@ -441,7 +441,7 @@ describe("pull request", () => {
   test("a pull request without pending work skips the developer", async () => {
     const text = `
 import { workflow } from "sdk";
-import { develop } from "../packages/dev/steps/index.js";
+import { develop } from "../steps/index.js";
 export default workflow({
   name: "so-develop",
   async run(ctx) {
@@ -461,9 +461,9 @@ export default workflow({
 
 describe("merge", () => {
   test("the merge waits until the review approved every pull request", async () => {
-    const probe = await load("probe.js", 'import { pendingOf } from "packages/dev/steps/merge.js";\n');
+    const probe = await load("probe.js", 'import { pendingOf } from "steps/merge.js";\n');
     const prs = [{ pr: "acme/web#1" }, { pr: "acme/api#2" }];
-    const pending = (reviewed: Json) => probe.run("packages/dev/steps/merge.js", "pendingOf", reviewed, prs);
+    const pending = (reviewed: Json) => probe.run("steps/merge.js", "pendingOf", reviewed, prs);
     expect(await pending({})).toEqual([]);
     expect(await pending({ verdict: "approve", prs: ["acme/web#1", "acme/api#2"] })).toEqual([]);
     expect(await pending({ verdict: "approve", pr: "acme/web#1" })).toEqual(["acme/api#2"]);

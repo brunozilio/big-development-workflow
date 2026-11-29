@@ -1,7 +1,7 @@
 import { workflow } from "sdk";
-import { findings, ticket, develop, checks, pr, review } from "../packages/dev/steps/index.js";
+import { findings, ticket, develop, checks, pr, review } from "../steps/index.js";
 import { branches } from "../branches.ts";
-import { pullRequest } from "../packages/dev/output.ts";
+import { pullRequest } from "../output.ts";
 
 export default workflow({
   schema_version: 1,

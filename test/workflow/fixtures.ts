@@ -33,7 +33,7 @@ export const PROVIDERS = [
 
 export const CUSTOM = `
 import { workflow, step, markdown, actions } from "sdk";
-import { plan, develop, checks } from "../packages/dev/steps/index.js";
+import { plan, develop, checks } from "../steps/index.js";
 
 const qa = step({
   name: "qa",
@@ -66,7 +66,7 @@ export default workflow({
 
 export const onlyCi = (patience: number) => `
 import { workflow } from "sdk";
-import { ci } from "../packages/dev/steps/index.js";
+import { ci } from "../steps/index.js";
 export default workflow({
   name: "so-ci",
   async run(ctx) {
@@ -78,7 +78,7 @@ export default workflow({
 
 export const VERIFIED_CHECKS = `
 import { workflow } from "sdk";
-import { checks } from "../packages/dev/steps/index.js";
+import { checks } from "../steps/index.js";
 export default workflow({
   name: "so-checks",
   async run(ctx) {
@@ -94,7 +94,7 @@ export default workflow({
 
 export const CASES_THEN_CHECKS = `
 import { workflow } from "sdk";
-import { cases, checks } from "../packages/dev/steps/index.js";
+import { cases, checks } from "../steps/index.js";
 export default workflow({
   name: "casos",
   steps: [cases({ approve: "auto" }), checks({ commands: [], tester: "tester" })],
@@ -103,7 +103,7 @@ export default workflow({
 
 export const ONLY_TICKET = `
 import { workflow } from "sdk";
-import { ticket } from "../packages/dev/steps/index.js";
+import { ticket } from "../steps/index.js";
 export default workflow({
   name: "so-ticket",
   async run(ctx) {
@@ -115,7 +115,7 @@ export default workflow({
 
 export const ONLY_PR = `
 import { workflow } from "sdk";
-import { pr } from "../packages/dev/steps/index.js";
+import { pr } from "../steps/index.js";
 export default workflow({
   name: "so-pr",
   async run(ctx) {

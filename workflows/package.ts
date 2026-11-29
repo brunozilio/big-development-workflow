@@ -1,6 +1,6 @@
 import { workflow, on } from "sdk";
 import { arrivals, release } from "sdk/release/index.js";
-import config from "../packages/dev/release.ts";
+import config from "../release.ts";
 
 export default workflow({
   schema_version: 1,

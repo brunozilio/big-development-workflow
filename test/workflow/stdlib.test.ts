@@ -25,9 +25,9 @@ function showsTheReviewerAndAsksForPortuguese(asked: Command[]) {
 describe("the default workflow", () => {
   test("every dev step and the dev workflows are built in, typed and name no provider", () => {
     const paths = [
-      ...STEPS.map((step) => `packages/dev/steps/${step}.js`),
-      "packages/dev/steps/index.js",
-      "packages/dev/steps/e2e.js",
+      ...STEPS.map((step) => `steps/${step}.js`),
+      "steps/index.js",
+      "steps/e2e.js",
       "workflows/default.ts",
       "workflows/pull-request.ts",
     ];
@@ -37,9 +37,9 @@ describe("the default workflow", () => {
       for (const provider of PROVIDERS) expect({ path, names: lower.includes(provider) }).toEqual({ path, names: false });
       expect({ path, comments: text.includes("//") && !text.includes("://") }).toEqual({ path, comments: false });
     }
-    const shipped = paths.filter((path) => path.startsWith("packages/dev/steps/")).length;
-    expect(files("packages/dev/steps/").length).toBeGreaterThanOrEqual(shipped);
-    const index = builtin("packages/dev/steps/index.js");
+    const shipped = paths.filter((path) => path.startsWith("steps/")).length;
+    expect(files("steps/").length).toBeGreaterThanOrEqual(shipped);
+    const index = builtin("steps/index.js");
     expect(STEPS.filter((step) => !index.includes(`default as ${step} `))).toEqual([]);
   });
 
