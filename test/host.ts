@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 
 import { sections } from "./config.ts";
 
@@ -110,6 +110,28 @@ function shownAs(bytes: Buffer, encoding: string): string {
 
 const input = (args: Record<string, any>, name: string) => bytesOf(args[name], args[`${name}Encoding`]);
 
+function privateKey(encoded: string) {
+  try {
+    return createPrivateKey({ key: Buffer.from(encoded ?? "", "base64"), format: "der", type: "pkcs8" });
+  } catch (error) {
+    throw new Error(`the private key is not a P-256 key: ${error}`);
+  }
+}
+
+function publicOf(encoded: string) {
+  const jwk = createPublicKey(privateKey(encoded)).export({ format: "jwk" });
+  return { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y };
+}
+
+function generated() {
+  const { privateKey: made } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const encoded = made.export({ format: "der", type: "pkcs8" }).toString("base64");
+  return { private: encoded, public: publicOf(encoded) };
+}
+
+const signed = (args: Record<string, any>) =>
+  shownAs(sign("sha256", input(args, "data"), { key: privateKey(args.private), dsaEncoding: "ieee-p1363" }), args.output);
+
 export type Mcp = (function_: string, args: Record<string, any>) => unknown;
 
 export type Options = {
@@ -154,6 +176,12 @@ export class Host {
         return shownAs(createHmac("sha256", input(args, "key")).update(input(args, "data")).digest(), args.output);
       case "crypto.random":
         return shownAs(randomBytes(Math.min(Number(args.bytes ?? 32), 1024)), args.output);
+      case "crypto.ecdsa.generate":
+        return generated();
+      case "crypto.ecdsa.public":
+        return publicOf(args.private);
+      case "crypto.ecdsa.sign":
+        return signed(args);
       case "encoding.convert":
         return shownAs(bytesOf(args.data, args.from), args.to);
       case "clock.now":
@@ -161,9 +189,9 @@ export class Host {
       case "clock.millis":
         return this.now * 1000;
       case "memory.get":
-        return this.memory.get(String(args.key)) ?? null;
+        return this.memory.get(String(args.name)) ?? null;
       case "memory.set":
-        this.memory.set(String(args.key), args.value);
+        this.memory.set(String(args.name), args.value);
         return null;
       default:
         throw new Error(`the test host offers no ${name}`);

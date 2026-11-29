@@ -36,7 +36,7 @@ export type Loaded = {
   invoke(name: string, input: Record<string, unknown>): Promise<any>;
 };
 
-async function guarded<T>(run: () => T | Promise<T>): Promise<T> {
+export async function guarded<T>(run: () => T | Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {

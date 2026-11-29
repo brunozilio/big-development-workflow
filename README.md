@@ -1,6 +1,12 @@
 # big-development-workflow
 
-Agentes, workflows, steps do fluxo (`steps/`) e connectors (GitHub, Jira, SonarQube, Veracode) do fluxo de desenvolvimento.
+Agentes, workflows, steps do fluxo (`steps/`) e connectors do fluxo de desenvolvimento:
+
+- `connectors/`: GitHub, Jira, SonarQube, Veracode, AWS, Datadog, Figma, Zephyr e o `mock_changes` (sistema de mudanças simulado);
+- `skills/`: aws, datadog, code-review, code-reading, review, run, simplify e verify;
+- `tools/LSP.ts`: a ferramenta que pergunta ao language server do arquivo (definições, referências, chamadas, diagnósticos, impacto);
+- `language-servers/`: clangd, gopls, pyright, rust-analyzer e typescript, com a receita de instalação de cada um;
+- `environments.ts`: os ambientes do release (develop, HINT, HEXT, PROD), que `release.ts`, os workflows e o connector AWS importam; o SDK recebe a lista (`environmentOptions(environments)`, `release({ environments })`) e não traz ambiente nenhum.
 
 ## Usar no big
 
@@ -11,7 +17,7 @@ Agentes, workflows, steps do fluxo (`steps/`) e connectors (GitHub, Jira, SonarQ
     big sdk install node_modules/@brunozilio/sdk
     bun test
 
-O harness em `test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, mcp), no mesmo formato do host do big.
+O harness em `test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e a ferramenta LSP com um `ctx.lsp` falso (`test/tool.ts`).
 
 ## Rodar um workflow com fixtures
 
