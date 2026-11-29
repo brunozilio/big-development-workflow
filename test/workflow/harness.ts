@@ -87,7 +87,7 @@ function entry(command: Command, value: Json, round: number): Json {
 export async function drive(workflow: Loaded, item: Json, reply: Reply, options: Options = {}): Promise<Drive> {
   const journal: Json[] = [];
   const asked: Command[] = [];
-  for (let round = 0; round < (options.rounds ?? 200); round += 1) {
+  for (let round = 0; round < (options.rounds ?? 256); round += 1) {
     const result = await workflow.activate(activation(item, journal, options));
     if (result.state !== "running") {
       expect(await workflow.activate(activation(item, journal, options))).toEqual(result);
