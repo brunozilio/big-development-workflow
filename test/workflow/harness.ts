@@ -67,7 +67,17 @@ export function activation(item: Json, journal: Json[], options: Options = {}): 
   return given;
 }
 
+export class Replied {
+  constructor(readonly answer: { ok: Json } | { error: Json }) {}
+}
+
 function entry(command: Command, value: Json, round: number): Json {
+  if (value instanceof Replied) {
+    const given: Json = value.answer;
+    return "error" in given
+      ? { seq: command.seq, kind: command.kind, error: plain(given.error), at: 2000 + round }
+      : { seq: command.seq, kind: command.kind, ok: plain(given.ok), at: 2000 + round };
+  }
   if (value !== null && typeof value === "object" && !Array.isArray(value) && "failed" in value) {
     return { seq: command.seq, kind: command.kind, error: value.failed, at: 2000 + round };
   }
@@ -90,7 +100,7 @@ export async function drive(workflow: Loaded, item: Json, reply: Reply, options:
       const value = reply(command);
       if (value === undefined) continue;
       answered = true;
-      journal.push(entry(command, plain(value), round));
+      journal.push(entry(command, value instanceof Replied ? value : plain(value), round));
     }
     if (!answered) throw new Error(`the fake host answers something each round: ${JSON.stringify(result)}`);
   }

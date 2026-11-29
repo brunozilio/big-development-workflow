@@ -17,7 +17,7 @@ O harness em `test/` roda os connectors com um host falso (`FakeHttp`, crypto, e
 
     big workflow run default
     big workflow run pull-request --item '{"id":"i2", ...}'
-    bun run workflows            # roda os quatro e confere que terminam (aceita o caminho do big: bun scripts/workflows.ts ./big)
+    bun run workflows            # roda cada arquivo de fixtures/ e confere que termina (aceita o caminho do big: bun scripts/workflows.ts ./big)
 
 `big workflow run <nome>` lê `workflows/<nome>.ts` e as respostas de `fixtures/<nome>.json` (ou `--fixtures <arquivo>`), roda o workflow sem host nenhum e imprime cada comando respondido e o estado final; sai com erro se o workflow não termina `completed`. `--name` escolhe o workflow quando o arquivo registra mais de um, `--item` troca o item.
 
@@ -29,3 +29,7 @@ Um arquivo de fixtures tem `workflow` (o nome registrado), `item` (o que o gatil
 - `{"$unanswered": true}`: o comando fica sem resposta (o `event` de um `race`, por exemplo).
 
 O mesmo `fixtures/` roda no `bun test` (`test/workflow/replayed.test.ts`, pelo `drive` do harness com `test/workflow/replies.ts`), então a fixture que o big aceita é a que o teste confere.
+
+Uma variante de um workflow fica em `fixtures/<nome>.<variante>.json` e roda com `big workflow run <nome> --fixtures fixtures/<nome>.<variante>.json`; `package.changes` liga uma conexão de mudanças (`bindings.changes` com campos e perfis por ambiente) e passa pela abertura, atualização e consulta de cada mudança até `done`, por `sleep` em HEXT e pelo evento `changes.status.changed` em PROD.
+
+As regras de resposta do big (Rust) e de `replies.ts` são conferidas pelos mesmos vetores, que vêm com o SDK em `node_modules/@brunozilio/sdk/content/sdk/conformance/replies.json` (chave de cada comando, casamento de padrões e sequências de comandos com a resposta, o erro, o comando deixado sem resposta ou a falha esperada); `test/workflow/conformance.test.ts` roda esses vetores aqui e o big roda os mesmos no próprio teste, então reinstalar o SDK traz os vetores novos.

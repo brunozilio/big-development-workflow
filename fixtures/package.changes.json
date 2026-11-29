@@ -1,0 +1,331 @@
+{
+  "workflow": "package",
+  "rounds": 80,
+  "item": {
+    "id": "p2",
+    "workflow": "package",
+    "title": "Pacote Loja · dezembro",
+    "labels": [],
+    "language": "pt-BR",
+    "application": {
+      "id": "loja",
+      "name": "Loja",
+      "bindings": {
+        "tracker": {
+          "connection": "jira",
+          "value": "LOJA"
+        },
+        "changes": {
+          "connection": "itsm",
+          "value": "LOJA",
+          "fields": {
+            "group": {
+              "value": "squad-xpto",
+              "label": "Squad XPTO"
+            }
+          },
+          "profiles": [
+            {
+              "environment": {
+                "value": "hext",
+                "label": "HEXT"
+              },
+              "risk": "moderate"
+            },
+            {
+              "environment": {
+                "value": "prod",
+                "label": "PROD"
+              },
+              "risk": "high"
+            }
+          ]
+        }
+      },
+      "repositories": [
+        {
+          "id": "loja",
+          "directory": "/src/loja",
+          "bindings": {
+            "code": {
+              "connection": "github",
+              "value": "acme/loja",
+              "capabilities": [
+                "code",
+                "pipelines"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "replies": {
+    "wait.human": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "stages",
+                  "stages": [
+                    {
+                      "gate": "change",
+                      "state": "running"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "$unanswered": true
+        },
+        {
+          "$replies": [
+            {
+              "action": "link",
+              "values": {
+                "items": [
+                  "i1"
+                ]
+              },
+              "by": "carla"
+            },
+            {
+              "action": "window",
+              "values": {
+                "env": "hext",
+                "at": "2026-12-01T22:00",
+                "zone": "-03:00"
+              },
+              "by": "carla"
+            },
+            {
+              "action": "create_change",
+              "values": {
+                "env": "hext"
+              },
+              "by": "carla"
+            },
+            {
+              "action": "window",
+              "values": {
+                "env": "prod",
+                "at": "2026-12-03T23:00",
+                "zone": "-03:00"
+              },
+              "by": "carla"
+            },
+            {
+              "action": "create_change",
+              "values": {
+                "env": "prod"
+              },
+              "by": "carla"
+            }
+          ]
+        }
+      ]
+    },
+    "changes.options": [
+      {
+        "value": "ana",
+        "label": "Ana"
+      }
+    ],
+    "items.link": null,
+    "items.get": [
+      {
+        "id": "i1",
+        "title": "Exportar extrato em CSV",
+        "issue": "LOJA-12",
+        "git": {
+          "loja": {
+            "base": "develop",
+            "head": "feature/LOJA-12-exportar-extrato-em-csv",
+            "promote": [
+              {
+                "from": "develop",
+                "into": "release",
+                "method": "merge"
+              },
+              {
+                "from": "release",
+                "into": "main",
+                "method": "merge"
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "id": "merge",
+            "output": {
+              "merged": true,
+              "sha": "4be1c9d07a2f"
+            }
+          }
+        ]
+      }
+    ],
+    "items.accept": null,
+    "code.open_pull_request": {
+      "ref": "acme/loja#60",
+      "number": 60,
+      "url": "https://github.com/acme/loja/pull/60",
+      "head": "develop",
+      "base": "release",
+      "state": "open"
+    },
+    "code.merge": {
+      "merged": true,
+      "sha": "9d2e71f0c4aa"
+    },
+    "pipelines.runs": [
+      {
+        "ref": "8801",
+        "head": "a71c3e0b9f12",
+        "state": "passed"
+      }
+    ],
+    "changes.create": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "environment": "hext"
+              }
+            }
+          },
+          "$reply": {
+            "ref": "CHG0001",
+            "key": "CHG0001",
+            "status": "awaiting_approval",
+            "url": "https://changes.example/CHG0001"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "environment": "prod"
+              }
+            }
+          },
+          "$reply": {
+            "ref": "CHG0002",
+            "key": "CHG0002",
+            "status": "awaiting_approval",
+            "url": "https://changes.example/CHG0002"
+          }
+        }
+      ]
+    },
+    "changes.update": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "change": "CHG0001"
+              }
+            }
+          },
+          "$reply": {
+            "ref": "CHG0001"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "change": "CHG0002"
+              }
+            }
+          },
+          "$reply": {
+            "ref": "CHG0002"
+          }
+        }
+      ]
+    },
+    "event": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "kind": "changes.status.changed",
+              "filter": {
+                "subject": "CHG0002"
+              }
+            }
+          },
+          "$reply": {
+            "subject": "CHG0002",
+            "status": "done"
+          }
+        },
+        {
+          "$unanswered": true
+        }
+      ]
+    },
+    "sleep": {
+      "$replies": [
+        null,
+        null,
+        {
+          "$unanswered": true
+        }
+      ]
+    },
+    "changes.get": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "change": "CHG0001"
+              }
+            }
+          },
+          "$replies": [
+            {
+              "ref": "CHG0001",
+              "status": "executing"
+            },
+            {
+              "ref": "CHG0001",
+              "status": "done"
+            }
+          ]
+        },
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "change": "CHG0002"
+              }
+            }
+          },
+          "$reply": {
+            "ref": "CHG0002",
+            "status": "done"
+          }
+        }
+      ]
+    },
+    "tracker.create_issue": {
+      "ref": "LOJA-40",
+      "url": "https://acme.atlassian.net/browse/LOJA-40"
+    },
+    "tracker.update_issue": {
+      "ref": "LOJA-40"
+    },
+    "tracker.link_issues": {
+      "ok": true
+    }
+  }
+}

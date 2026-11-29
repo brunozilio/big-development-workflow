@@ -16,7 +16,8 @@ function stateOf(said: string): string {
 
 let failed = 0;
 for (const name of names) {
-  const run = Bun.spawnSync([big, "workflow", "run", name], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const file = name.split(".")[0];
+  const run = Bun.spawnSync([big, "workflow", "run", file, "--fixtures", `fixtures/${name}.json`], { cwd: root, stdout: "pipe", stderr: "pipe" });
   const said = `${run.stdout.toString()}${run.stderr.toString()}`.trim();
   const state = stateOf(said);
   console.log(`${run.exitCode === 0 ? "ok" : "FAIL"} ${name}: ${state}`);
