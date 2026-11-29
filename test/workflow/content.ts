@@ -79,6 +79,11 @@ function braced(line: string, keyword: string): { pairs: Pair[]; spec: string } 
   return { pairs, spec };
 }
 
+function defaulted(line: string): { name: string; spec: string } | null {
+  const found = /^import\s+([\p{L}_$][\p{L}\p{N}_$]*)\s+from\s+"([^"]+)";?\s*$/u.exec(line.trim());
+  return found === null ? null : { name: found[1], spec: found[2] };
+}
+
 function declared(rest: string): string | null {
   const body = rest.startsWith("async ") ? rest.slice(6) : rest;
   const word = ["const ", "function ", "class ", "let "].find((start) => body.startsWith(start));
@@ -104,7 +109,12 @@ class Bundle {
     for (const line of source.split(/\r?\n/)) {
       const imported = braced(line, "import");
       const reexported = imported === null ? braced(line, "export") : null;
-      if (imported !== null) {
+      const whole = imported === null && reexported === null ? defaulted(line) : null;
+      if (whole !== null) {
+        const target = resolveSpec(path, whole.spec);
+        this.load(target);
+        body += `const ${whole.name} = __m[${JSON.stringify(target)}].default;\n`;
+      } else if (imported !== null) {
         const target = resolveSpec(path, imported.spec);
         this.load(target);
         const bindings = imported.pairs.map(([name, alias]) => `${name}: ${alias}`).join(", ");

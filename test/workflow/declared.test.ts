@@ -23,6 +23,15 @@ describe("what the workflows declare", () => {
     expect(declared).toEqual({ default: true, "pull-request": false, security: false });
   });
 
+  test("the package workflow, not the others, groups items with the commands it describes", async () => {
+    const declared: Json = {};
+    for (const name of [...WORKFLOWS, "package"]) {
+      const described = await (await load(`workflows/${name}.ts`)).describe();
+      declared[name] = described.workflows.find((shape: Json) => shape.groups)?.groups ?? null;
+    }
+    expect(declared).toEqual({ default: null, "pull-request": null, security: null, package: { link: "link", unlink: "unlink" } });
+  });
+
   test("the ticket step provides the item's issue under any id", async () => {
     const fake = new Fake();
     const { result } = await drive(await load("workflows/renomeado.ts", RENAMED), item(null), (command) => {
