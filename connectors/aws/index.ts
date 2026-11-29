@@ -1,5 +1,5 @@
 import { type ConfigSchema, type Creds, type Language, decode, regional, fetchJson, form, missing, optionalText, pick, setting, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { binding, bindingField, cloud, options, summaryOf } from "sdk/connectors/contracts.ts";
+import { type LeaseCallback, binding, bindingField, lease, options, summaryOf } from "sdk/connectors/contracts.ts";
 import { chosenIn, environmentOptions } from "sdk/connectors/environments.ts";
 import { environments } from "../../environments.ts";
 import { caller, keysOf, type Keys } from "./sts.ts";
@@ -41,7 +41,7 @@ export function provider() {
     logo: "logo.svg",
     capabilities: ["cloud"],
     auth: { kind: "loopback" },
-    actions: [...cloud().filter((action) => action.name !== "cloud.last_deployment"), options("cloud")],
+    actions: [...lease("cloud"), options("cloud")],
   };
 }
 
@@ -195,9 +195,49 @@ export function matching(args: Record<string, unknown>, listed: { value: string;
   return wanted === "" ? listed : listed.filter((option) => `${option.value} ${option.label}`.toLowerCase().includes(wanted));
 }
 
+export const PROFILE_FILE = "config";
+
+export function profileText(profile: string, command: string, region: string | undefined): string {
+  const text = `[profile ${profile}]\ncredential_process = ${command}\n`;
+  return region ? `${text}region = ${region}\n` : text;
+}
+
+export function leaseOf(profile: string, callback: LeaseCallback, region: string | undefined) {
+  const env: Record<string, string> = { AWS_CONFIG_FILE: `{file:${PROFILE_FILE}}`, AWS_PROFILE: profile, AWS_SDK_LOAD_CONFIG: "1" };
+  if (region) {
+    env.AWS_REGION = region;
+    env.AWS_DEFAULT_REGION = region;
+  }
+  return { env, files: { [PROFILE_FILE]: profileText(profile, callback.command, region) }, callback: true };
+}
+
+export function processCredentials(identity: Record<string, unknown>) {
+  const answer: Record<string, unknown> = { Version: 1, AccessKeyId: identity.access_key_id, SecretAccessKey: identity.secret_access_key };
+  if (typeof identity.session_token === "string" && identity.session_token !== "") answer.SessionToken = identity.session_token;
+  const at = typeof identity.expires_at === "string" ? Date.parse(identity.expires_at) : Number.NaN;
+  if (!Number.isNaN(at)) answer.Expiration = isoSeconds(at / 1000);
+  return answer;
+}
+
+function callbackOf(args: Record<string, unknown>): LeaseCallback {
+  const given = args.callback as Partial<LeaseCallback> | undefined;
+  if (typeof given?.command !== "string" || given.command === "") return missing("callback");
+  return { url: String(given.url ?? ""), command: given.command };
+}
+
+function leased(ctx, creds: Creds, args: Record<string, unknown>) {
+  const found = identity(ctx, creds, args);
+  const region = typeof found.region === "string" && found.region !== "" ? found.region : undefined;
+  return leaseOf(ctx.brand?.COMMAND ?? "agent", callbackOf(args), region);
+}
+
+function answered(ctx, creds: Creds, args: Record<string, unknown>) {
+  return { body: JSON.stringify(processCredentials(identity(ctx, creds, args))), type: "application/json" };
+}
+
 export function call({ action, args, creds }: { action: string; args: Record<string, unknown>; creds: Creds }, ctx) {
-  if (action === "cloud.accounts_and_roles") return accountsAndRoles(ctx, creds);
-  if (action === "cloud.identity") return identity(ctx, creds, args ?? {});
+  if (action === "cloud.lease") return leased(ctx, creds, args ?? {});
+  if (action === "cloud.lease_callback") return answered(ctx, creds, args ?? {});
   if (action === "cloud.options") return matching(args ?? {}, optionsFor(ctx, creds, args ?? {}));
   return unknownAction(action);
 }

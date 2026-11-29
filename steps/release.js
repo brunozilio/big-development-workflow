@@ -99,8 +99,8 @@ async function narrate(ctx, opts, runs, failed) {
     `Pipelines:\n${described(runs)}`,
   ].filter(Boolean).join("\n\n");
   const input = defined({ prompt: inLanguage(ctx, prompt), prs, runs: runs.map((run) => run.run), failed: Boolean(failed) });
-  const cloud = cloudFor(opts, merged.base ?? pullRequestsOf(ctx, opts)[0]?.base, lanesOf(ctx));
-  const result = await ctx.agent(opts.agent, input, agentOptions(opts, { mode: opts.mode ?? "plan", cloud }));
+  const lease = cloudFor(opts, merged.base ?? pullRequestsOf(ctx, opts)[0]?.base, lanesOf(ctx));
+  const result = await ctx.agent(opts.agent, input, agentOptions(opts, { mode: opts.mode ?? "plan", lease }));
   const output = object(result.output);
   return defined({ session: result.session, notes: output.notes ?? output.summary ?? result.text ?? null });
 }

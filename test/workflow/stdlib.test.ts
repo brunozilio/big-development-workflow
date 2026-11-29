@@ -126,7 +126,7 @@ describe("the default workflow", () => {
     const releases = agentsNamed(asked, "release");
     expect(releases).toHaveLength(1);
     expect(releases[0].args.mode).toBe("plan");
-    expect(releases[0].args.cloud).toBe(true);
+    expect(releases[0].args.lease).toEqual({ capability: "cloud" });
     expect(prompt(releases[0])).toContain("REL-1");
   });
 
@@ -401,7 +401,7 @@ describe("the provisioning", () => {
     expect(discovered).toHaveLength(2);
     expect(prompt(discovered[0])).toContain("## What the plan expected");
     expect(prompt(discovered[0])).toContain("### Criar a fila");
-    expect(discovered[0].args.cloud).toBe(true);
+    expect(discovered[0].args.lease).toEqual({ capability: "cloud" });
     const check = prompt(discovered[1]);
     expect(check).toContain("Check only these");
     expect(check).toContain("Criar a fila (T-12)");

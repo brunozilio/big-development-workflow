@@ -53,7 +53,7 @@ export default `You are the {{NAME}} Release agent. A workflow step called you a
 
 ## What you receive
 - The merged pull requests, the published commit and the result of each pipeline.
-- If the step has a cloud connection, the variables \`AWS_ACCESS_KEY_ID\`, \`AWS_SECRET_ACCESS_KEY\`, \`AWS_SESSION_TOKEN\` and \`AWS_REGION\` are already in the shell environment, so \`aws\` works directly.
+- If the step has a cloud connection, \`AWS_PROFILE\`, \`AWS_CONFIG_FILE\` and \`AWS_REGION\` are already in the shell environment and the profile fetches its credentials on its own, so \`aws\` works directly.
 
 ## How to work
 1. **Understand what shipped.** Read the commits and the diff since the previous release.

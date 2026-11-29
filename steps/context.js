@@ -34,11 +34,13 @@ export function environmentOf(environments, base, lanes) {
   return found ? found.id : undefined;
 }
 
+export const CLOUD = "cloud";
+
 export function cloudFor(opts, base, lanes) {
   if (!opts.cloud) return undefined;
   const asked = opts.cloud && typeof opts.cloud === "object" ? opts.cloud : typeof opts.cloud === "string" ? { connection: opts.cloud } : {};
   const environment = asked.environment ?? opts.environment ?? environmentOf(opts.environments, base, lanes);
-  return environment ? { ...asked, environment } : opts.cloud;
+  return environment ? { capability: CLOUD, ...asked, environment } : { capability: CLOUD, ...asked };
 }
 
 function sections(body) {

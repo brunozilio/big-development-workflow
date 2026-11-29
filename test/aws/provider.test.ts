@@ -12,20 +12,72 @@ const roleCredentials = (accessKeyId: string, expiration?: number) => ({
 
 const valuesOf = (listed: { value: string }[]) => listed.map((option) => option.value);
 
-test("the cloud actions are offered without the last deployment", async () => {
-  const names = (await aws()).provider().actions.map((action: any) => action.name);
-  expect(names).toEqual(["cloud.identity", "cloud.accounts_and_roles", "cloud.options"]);
+const CALLBACK = { url: "http://127.0.0.1:9/api/leases/t", command: '"/bin/big" lease http://127.0.0.1:9/api/leases/t' };
+
+async function keys(http: FakeHttp, given = ssoCreds(), args: Record<string, unknown> = {}) {
+  const answer = await checked(http, given, "cloud.lease_callback", { ...args, callback: CALLBACK });
+  expect(answer.type).toBe("application/json");
+  return JSON.parse(answer.body);
+}
+
+test("the cloud actions are the lease and the options", async () => {
+  const actions = (await aws()).provider().actions;
+  expect(actions.map((action: any) => action.name)).toEqual(["cloud.lease", "cloud.lease_callback", "cloud.options"]);
+  expect(actions.filter((action: any) => action.secret).map((action: any) => action.name)).toEqual(["cloud.lease", "cloud.lease_callback"]);
 });
 
-test("accounts and roles follow every page", async () => {
+test("the lease is a private profile whose credential process asks the callback", async () => {
+  const http = new FakeHttp().once("GET", "/federation/credentials?account_id=111&role_name=Deploy", 200, roleCredentials("ASIA"));
+  const declared = await checked(http, ssoCreds(), "cloud.lease", { binding: "111/Deploy", callback: CALLBACK });
+  expect(declared.callback).toBe(true);
+  expect(declared.env).toEqual({
+    AWS_CONFIG_FILE: "{file:config}",
+    AWS_PROFILE: "big",
+    AWS_SDK_LOAD_CONFIG: "1",
+    AWS_REGION: "eu-west-1",
+    AWS_DEFAULT_REGION: "eu-west-1",
+  });
+  expect(declared.env.AWS_ACCESS_KEY_ID).toBeUndefined();
+  expect(declared.files.config).toBe(`[profile big]\ncredential_process = ${CALLBACK.command}\nregion = eu-west-1\n`);
+});
+
+test("a lease without a callback command is refused", async () => {
+  const http = new FakeHttp().always("GET", "/federation/credentials", 200, roleCredentials("ASIA"));
+  expect((await failure(checked(http, ssoCreds(), "cloud.lease", { binding: "111/Deploy" }))).kind).toBe("permanent");
+});
+
+test("the profile leaves the region out when there is none", async () => {
+  const module = (await aws()).module;
+  expect(module.profileText("big", "x", undefined)).toBe("[profile big]\ncredential_process = x\n");
+  expect(module.leaseOf("big", CALLBACK, undefined).env.AWS_REGION).toBeUndefined();
+});
+
+test("the identity becomes what a credential process prints", async () => {
+  const module = (await aws()).module;
+  const identity = { access_key_id: "AK", secret_access_key: "SK", session_token: "ST", region: "sa-east-1", expires_at: "2100-01-01T00:00:00Z" };
+  expect(module.processCredentials(identity)).toEqual({
+    Version: 1,
+    AccessKeyId: "AK",
+    SecretAccessKey: "SK",
+    SessionToken: "ST",
+    Expiration: "2100-01-01T00:00:00Z",
+  });
+  const unknown = module.processCredentials({ access_key_id: "AK", session_token: "", expires_at: "" });
+  expect(unknown.Expiration).toBeUndefined();
+  expect(unknown.SessionToken).toBeUndefined();
+});
+
+test("the options follow every page of accounts and roles", async () => {
   const http = new FakeHttp()
     .once("GET", "/assignment/accounts", 200, { accountList: [{ accountId: "111", accountName: "prod", emailAddress: "p@x" }], nextToken: "n1" })
     .once("GET", "/assignment/accounts", 200, { accountList: [{ accountId: "222", accountName: "dev" }] })
     .once("GET", "account_id=111", 200, { roleList: [{ roleName: "Admin" }, { roleName: "ReadOnly" }] })
     .once("GET", "account_id=222", 200, { roleList: [] });
-  const answer = await checked(http, ssoCreds(), "cloud.accounts_and_roles");
-  expect(answer.accounts[0].roles).toEqual(["Admin", "ReadOnly"]);
-  expect(answer.accounts[1].name).toBe("dev");
+  expect(await checked(http, ssoCreds(), "cloud.options")).toEqual([
+    { value: "111/Admin", label: "prod · Admin" },
+    { value: "111/ReadOnly", label: "prod · ReadOnly" },
+    { value: "222", label: "dev" },
+  ]);
   expect(http.sent[0].url.startsWith("https://portal.sso.eu-west-1.amazonaws.com/assignment/accounts")).toBe(true);
   expect(http.sent[1].url).toContain("next_token=n1");
   expect(header(http.sent[0].headers, "x-amz-sso_bearer_token")).toBe("sso-at");
@@ -40,34 +92,37 @@ test("the options to bind are each account and role the identity then reads back
     { value: "111/Admin", label: "prod · Admin" },
     { value: "111/ReadOnly", label: "prod · ReadOnly" },
   ]);
-  const answer = await checked(http, ssoCreds(), "cloud.identity", { binding: "111/ReadOnly" });
-  expect([answer.account, answer.role]).toEqual(["111", "ReadOnly"]);
+  expect((await keys(http, ssoCreds(), { binding: "111/ReadOnly" })).AccessKeyId).toBe("ASIA");
+  expect(http.sent.at(-1)?.url).toContain("account_id=111&role_name=ReadOnly");
 });
 
-test("identity buys role credentials", async () => {
+test("the callback buys role credentials", async () => {
   const http = new FakeHttp().once("GET", "/federation/credentials?account_id=111&role_name=ReadOnly", 200, roleCredentials("ASIA", 4102444800000));
-  const answer = await checked(http, ssoCreds(), "cloud.identity", { account: "111", role: "ReadOnly" });
-  expect(answer.access_key_id).toBe("ASIA");
-  expect(answer.session_token).toBe("t");
-  expect(answer.expires_at).toBe("2100-01-01T00:00:00Z");
+  expect(await keys(http, ssoCreds(), { account: "111", role: "ReadOnly" })).toEqual({
+    Version: 1,
+    AccessKeyId: "ASIA",
+    SecretAccessKey: "s",
+    SessionToken: "t",
+    Expiration: "2100-01-01T00:00:00Z",
+  });
 });
 
 test("a refused sso token is an auth error", async () => {
   const http = new FakeHttp().once("GET", "/federation/credentials", 401, "{}");
-  expect((await failure(checked(http, ssoCreds(), "cloud.identity", { account: "1", role: "r" }))).kind).toBe("auth");
+  expect((await failure(keys(http, ssoCreds(), { account: "1", role: "r" }))).kind).toBe("auth");
 });
 
 test("console credentials report their identity through sts", async () => {
   const http = new FakeHttp().always("POST", "sts.us-east-1.amazonaws.com", 200, CALLER);
-  const answer = await checked(http, consoleCreds(), "cloud.identity");
-  expect(answer.account).toBe("123456789012");
-  expect(answer.arn).toBe("arn:aws:iam::123456789012:user/ana");
-  expect(answer.access_key_id).toBe("ASIA1");
-  expect(answer.expires_at).toBe("2100-01-01T00:00:00Z");
+  const answer = await keys(http, consoleCreds());
+  expect(answer.AccessKeyId).toBe("ASIA1");
+  expect(answer.SessionToken).toBe("st");
+  expect(answer.Expiration).toBe("2100-01-01T00:00:00Z");
   expect(header(http.sent[0].headers, "authorization")).toContain("Credential=ASIA1/");
   expect(http.sent[0].body).toBe("Action=GetCallerIdentity&Version=2011-06-15");
-  const roles = await checked(http, consoleCreds(), "cloud.accounts_and_roles");
-  expect(roles.accounts[0].roles).toEqual([]);
+  const declared = await checked(http, consoleCreds(), "cloud.lease", { callback: CALLBACK });
+  expect(declared.env.AWS_REGION).toBe("us-east-1");
+  expect(await checked(http, consoleCreds(), "cloud.options")).toEqual([{ value: "123456789012", label: "arn:aws:iam::123456789012:user/ana" }]);
   const options = await (await aws(http)).accounts(consoleCreds());
   expect(options[0].label).toBe("ana");
 });
@@ -102,22 +157,21 @@ test("the application picks the account and then one of its roles", async () => 
   expect(await checked(new FakeHttp(), ssoCreds(), "cloud.options", { field: "role" })).toEqual([]);
   const profiles = [{ environment: { value: "prod" }, account: { value: "222" }, role: { value: "Deploy" } }];
   const http = new FakeHttp().once("GET", "/federation/credentials?account_id=222&role_name=Deploy", 200, roleCredentials("ASIA"));
-  const identity = await checked(http, ssoCreds(), "cloud.identity", { profiles, environment: "prod" });
-  expect([identity.account, identity.role]).toEqual(["222", "Deploy"]);
+  expect((await keys(http, ssoCreds(), { profiles, environment: "prod" })).AccessKeyId).toBe("ASIA");
+  expect(http.sent.at(-1)?.url).toContain("account_id=222&role_name=Deploy");
 });
 
 test("the account and role asked for win over the ones chosen at sign in", async () => {
   const chosen = creds("sso-at", { region: "eu-west-1", account: "111", role: "Admin" });
   const http = new FakeHttp().once("GET", "/federation/credentials?account_id=222&role_name=Deploy", 200, roleCredentials("ASIB", 4102444800000));
-  const asked = await checked(http, chosen, "cloud.identity", { account: "222", role: "Deploy" });
-  expect([asked.account, asked.role]).toEqual(["222", "Deploy"]);
+  expect((await keys(http, chosen, { account: "222", role: "Deploy" })).AccessKeyId).toBe("ASIB");
   const kept = new FakeHttp().once("GET", "/federation/credentials?account_id=111&role_name=Admin", 200, roleCredentials("ASIC", 4102444800000));
-  expect((await checked(kept, chosen, "cloud.identity")).access_key_id).toBe("ASIC");
+  expect((await keys(kept, chosen)).AccessKeyId).toBe("ASIC");
 });
 
 test("console credentials answer for their own account whatever is asked", async () => {
   const http = new FakeHttp().always("POST", "sts.us-east-1.amazonaws.com", 200, CALLER);
-  expect((await checked(http, consoleCreds(), "cloud.identity", { account: "123456789012" })).access_key_id).toBe("ASIA1");
+  expect((await keys(http, consoleCreds(), { account: "123456789012" })).AccessKeyId).toBe("ASIA1");
 });
 
 test("an access key is kept as json keys", async () => {
@@ -146,9 +200,10 @@ test("the application binds an account and role to each environment", async () =
   const fetched = new FakeHttp()
     .once("GET", "/federation/credentials?account_id=222&role_name=Deploy", 200, roleCredentials("ASIA"))
     .once("GET", "/federation/credentials?account_id=111&role_name=Dev", 200, roleCredentials("ASIA"));
-  const prd = await checked(fetched, ssoCreds(), "cloud.identity", { profiles, environment: "Produção" });
-  expect([prd.account, prd.role]).toEqual(["222", "Deploy"]);
-  expect((await checked(fetched, ssoCreds(), "cloud.identity", { profiles })).account).toBe("111");
+  await keys(fetched, ssoCreds(), { profiles, environment: "Produção" });
+  expect(fetched.sent.at(-1)?.url).toContain("account_id=222&role_name=Deploy");
+  await keys(fetched, ssoCreds(), { profiles });
+  expect(fetched.sent.at(-1)?.url).toContain("account_id=111&role_name=Dev");
 });
 
 test("the role may be skipped when the account has none but the account may not", async () => {
