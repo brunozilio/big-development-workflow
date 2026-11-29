@@ -1,0 +1,163 @@
+{
+  "workflow": "package",
+  "rounds": 300,
+  "item": {
+    "id": "p1",
+    "workflow": "package",
+    "title": "Pacote Loja · dezembro",
+    "labels": [],
+    "language": "pt-BR",
+    "application": {
+      "id": "loja",
+      "name": "Loja",
+      "bindings": {
+        "tracker": {
+          "connection": "jira",
+          "value": "LOJA"
+        }
+      },
+      "repositories": [
+        {
+          "id": "loja",
+          "directory": "/src/loja",
+          "bindings": {
+            "code": {
+              "connection": "github",
+              "value": "acme/loja",
+              "capabilities": [
+                "code",
+                "pipelines"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "replies": {
+    "wait.human": {
+      "$replies": [
+        {
+          "action": "link",
+          "values": {
+            "items": [
+              "i1"
+            ]
+          },
+          "by": "carla"
+        },
+        {
+          "action": "window",
+          "values": {
+            "env": "hext",
+            "at": "2026-12-01T22:00",
+            "zone": "-03:00"
+          },
+          "by": "carla"
+        },
+        {
+          "action": "create_change",
+          "values": {
+            "env": "hext"
+          },
+          "by": "carla"
+        },
+        {
+          "action": "approve_change",
+          "values": {
+            "env": "hext"
+          },
+          "by": "carla"
+        },
+        {
+          "action": "window",
+          "values": {
+            "env": "prod",
+            "at": "2026-12-03T23:00",
+            "zone": "-03:00"
+          },
+          "by": "carla"
+        },
+        {
+          "action": "create_change",
+          "values": {
+            "env": "prod"
+          },
+          "by": "carla"
+        },
+        {
+          "action": "approve_change",
+          "values": {
+            "env": "prod"
+          },
+          "by": "carla"
+        }
+      ]
+    },
+    "items.link": null,
+    "items.get": [
+      {
+        "id": "i1",
+        "title": "Exportar extrato em CSV",
+        "issue": "LOJA-12",
+        "git": {
+          "loja": {
+            "base": "develop",
+            "head": "feature/LOJA-12-exportar-extrato-em-csv",
+            "promote": [
+              {
+                "from": "develop",
+                "into": "release",
+                "method": "merge"
+              },
+              {
+                "from": "release",
+                "into": "main",
+                "method": "merge"
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "id": "merge",
+            "output": {
+              "merged": true,
+              "sha": "4be1c9d07a2f"
+            }
+          }
+        ]
+      }
+    ],
+    "items.accept": null,
+    "code.open_pull_request": {
+      "ref": "acme/loja#60",
+      "number": 60,
+      "url": "https://github.com/acme/loja/pull/60",
+      "head": "develop",
+      "base": "release",
+      "state": "open"
+    },
+    "code.merge": {
+      "merged": true,
+      "sha": "9d2e71f0c4aa"
+    },
+    "tracker.create_issue": {
+      "ref": "LOJA-40",
+      "url": "https://acme.atlassian.net/browse/LOJA-40"
+    },
+    "tracker.update_issue": {
+      "ref": "LOJA-40"
+    },
+    "tracker.link_issues": {
+      "ok": true
+    },
+    "pipelines.runs": [
+      {
+        "ref": "8801",
+        "head": "a71c3e0b9f12",
+        "state": "passed"
+      }
+    ]
+  }
+}

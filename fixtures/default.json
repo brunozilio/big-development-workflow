@@ -1,0 +1,577 @@
+{
+  "workflow": "entrega",
+  "rounds": 300,
+  "item": {
+    "id": "i1",
+    "workflow": "entrega",
+    "title": "Exportar extrato em CSV",
+    "labels": [],
+    "issue": null,
+    "input": null,
+    "language": "pt-BR",
+    "checks": [
+      "bun run lint",
+      "bun test"
+    ]
+  },
+  "replies": {
+    "tracker.schema": {
+      "default": "Tarefa",
+      "types": [
+        {
+          "name": "Tarefa",
+          "level": 1,
+          "children": [],
+          "statuses": [
+            {
+              "name": "A fazer",
+              "category": "todo"
+            },
+            {
+              "name": "Fazendo",
+              "category": "doing"
+            },
+            {
+              "name": "Feito",
+              "category": "done"
+            }
+          ]
+        }
+      ]
+    },
+    "status.set": null,
+    "agent": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "name": "planner"
+            }
+          },
+          "$reply": {
+            "text": "Plano pronto.",
+            "session": "plan-1",
+            "output": {
+              "title": "Exportar extrato em CSV",
+              "plan": "1. Criar o endpoint GET /extrato.csv no serviço de extrato.\n2. Gerar o CSV com data, descrição e valor, separado por ponto e vírgula.\n3. Adicionar o botão Exportar CSV na tela de extrato.\n4. Cobrir o endpoint e a tela com testes."
+            }
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "tester"
+            },
+            "step": "cases"
+          },
+          "$reply": {
+            "text": "",
+            "session": "test-1",
+            "output": {
+              "cases": [
+                {
+                  "title": "Exportar o extrato do mês em CSV pela API",
+                  "kind": "api",
+                  "objective": "O CSV traz os lançamentos do período pedido",
+                  "given": [
+                    "um cliente com três lançamentos em novembro"
+                  ],
+                  "when": [
+                    "envio GET /extrato.csv?mes=2026-11"
+                  ],
+                  "then": [
+                    "a resposta tem status 200 e content-type text/csv",
+                    "o arquivo tem um cabeçalho e três linhas"
+                  ]
+                },
+                {
+                  "title": "Baixar o CSV pela tela de extrato",
+                  "kind": "ui",
+                  "objective": "O botão baixa o arquivo do mês aberto",
+                  "given": [
+                    "a tela de extrato aberta em novembro"
+                  ],
+                  "when": [
+                    "clico em Exportar CSV"
+                  ],
+                  "then": [
+                    "o navegador baixa extrato-2026-11.csv"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "tester"
+            }
+          },
+          "$reply": {
+            "text": "",
+            "session": "test-2",
+            "output": {
+              "results": [
+                {
+                  "case": "LOJA-T1",
+                  "status": "passed",
+                  "evidence": "tests/e2e/extrato-api.spec.ts passou"
+                },
+                {
+                  "case": "LOJA-T2",
+                  "status": "passed",
+                  "evidence": "tests/e2e/extrato-ui.spec.ts passou"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "developer"
+            }
+          },
+          "$reply": {
+            "text": "Endpoint, geração do CSV e botão implementados, com testes.",
+            "session": "dev-1",
+            "output": {
+              "branch": "feature/LOJA-12-exportar-extrato-em-csv"
+            }
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "verifier"
+            }
+          },
+          "$reply": {
+            "text": "✓ endpoint responde text/csv\n✓ botão baixa o arquivo\nVEREDITO: APROVADO",
+            "session": "ver-1",
+            "output": null
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "reviewer"
+            }
+          },
+          "$reply": {
+            "text": "O tratamento de erro do endpoint ficou de fora.",
+            "session": "rev-1",
+            "output": null
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "infra-discover"
+            }
+          },
+          "$reply": {
+            "text": "Nenhuma infraestrutura nova: o endpoint roda no serviço que já existe.",
+            "session": "infra-1",
+            "output": null
+          }
+        },
+        {
+          "$reply": {
+            "text": "## Notas\n- Exportação do extrato em CSV",
+            "session": "rel-1",
+            "output": {
+              "notes": "## Notas\n- Exportação do extrato em CSV"
+            }
+          }
+        }
+      ]
+    },
+    "tracker.projects": [
+      {
+        "id": "10000",
+        "key": "LOJA",
+        "name": "Loja"
+      }
+    ],
+    "tracker.fields": [
+      {
+        "key": "summary",
+        "name": "Resumo",
+        "required": true
+      },
+      {
+        "key": "description",
+        "name": "Descrição",
+        "required": false
+      },
+      {
+        "key": "components",
+        "name": "Componente",
+        "required": true,
+        "values": [
+          {
+            "id": "10100",
+            "name": "Extrato"
+          },
+          {
+            "id": "10101",
+            "name": "Pagamentos"
+          }
+        ]
+      }
+    ],
+    "tracker.statuses": [
+      "A fazer",
+      "Fazendo",
+      "Feito"
+    ],
+    "tracker.create_issue": {
+      "ref": "LOJA-12",
+      "title": "Exportar extrato em CSV",
+      "status": "A fazer",
+      "url": "https://acme.atlassian.net/browse/LOJA-12"
+    },
+    "tracker.issue": {
+      "ref": "LOJA-12",
+      "id": "10012",
+      "title": "Exportar extrato em CSV",
+      "status": "A fazer",
+      "url": "https://acme.atlassian.net/browse/LOJA-12",
+      "type": "Tarefa"
+    },
+    "tracker.comment": {
+      "id": "20001"
+    },
+    "tests.cases": [],
+    "tests.create_case": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "labels": [
+                  "api"
+                ]
+              }
+            }
+          },
+          "$reply": {
+            "ref": "LOJA-T1",
+            "url": "https://acme.atlassian.net/projects/LOJA?testCase=LOJA-T1"
+          }
+        },
+        {
+          "$reply": {
+            "ref": "LOJA-T2",
+            "url": "https://acme.atlassian.net/projects/LOJA?testCase=LOJA-T2"
+          }
+        }
+      ]
+    },
+    "tests.create_cycle": {
+      "ref": "LOJA-R1",
+      "url": "https://acme.atlassian.net/projects/LOJA?testCycle=LOJA-R1"
+    },
+    "tests.record": {
+      "id": "30001"
+    },
+    "tests.finish_cycle": {
+      "ref": "LOJA-R1"
+    },
+    "exec": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "command": "bun run lint"
+            }
+          },
+          "$replies": [
+            {
+              "code": 1,
+              "output": "src/extrato/csv.ts:14:7 'linhas' is never reassigned. Use 'const' instead.",
+              "stdout": "src/extrato/csv.ts:14:7 'linhas' is never reassigned. Use 'const' instead.",
+              "stderr": ""
+            },
+            {
+              "code": 0,
+              "output": "",
+              "stdout": "",
+              "stderr": ""
+            }
+          ]
+        },
+        {
+          "$reply": {
+            "code": 0,
+            "output": "12 pass\n0 fail",
+            "stdout": "12 pass\n0 fail",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    "code.open_pull_request": {
+      "ref": "acme/loja#51",
+      "number": 51,
+      "title": "LOJA-12 - Exportar extrato em CSV",
+      "url": "https://github.com/acme/loja/pull/51",
+      "head": "feature/LOJA-12-exportar-extrato-em-csv",
+      "base": "develop",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "checks": [],
+      "updated": "2026-11-29T15:00:00Z"
+    },
+    "pipelines.runs": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "ref": "feature/LOJA-12-exportar-extrato-em-csv"
+              }
+            }
+          },
+          "$replies": [
+            [
+              {
+                "ref": "7001",
+                "state": "running"
+              }
+            ],
+            [
+              {
+                "ref": "7002",
+                "state": "running"
+              },
+              {
+                "ref": "7001",
+                "state": "passed"
+              }
+            ]
+          ]
+        },
+        {
+          "$reply": [
+            {
+              "ref": "7010",
+              "state": "running"
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "$unanswered": true
+    },
+    "wait.poll": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "call": {
+                "args": {
+                  "run": "7001"
+                }
+              }
+            }
+          },
+          "$reply": {
+            "ref": "7001",
+            "state": "passed",
+            "jobs": []
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "call": {
+                "args": {
+                  "run": "7002"
+                }
+              }
+            }
+          },
+          "$reply": {
+            "ref": "7002",
+            "state": "passed",
+            "jobs": []
+          }
+        },
+        {
+          "$replies": [
+            {
+              "ref": "7010",
+              "state": "waiting",
+              "jobs": []
+            },
+            {
+              "ref": "7010",
+              "state": "passed",
+              "jobs": []
+            }
+          ]
+        }
+      ]
+    },
+    "wait.human": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "components"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "submit",
+            "values": {
+              "components": "10100"
+            },
+            "by": "ana"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "cases"
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "approve_cases",
+            "values": {},
+            "by": "ana"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "review"
+                }
+              ]
+            }
+          },
+          "$replies": [
+            {
+              "action": "request_changes",
+              "values": {
+                "body": "Trate o mês sem lançamentos: hoje o CSV sai vazio, sem cabeçalho."
+              },
+              "by": "ana"
+            },
+            {
+              "action": "approve",
+              "values": {},
+              "by": "ana"
+            }
+          ]
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "merge"
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "merge",
+            "values": {
+              "method": "squash"
+            },
+            "by": "ana"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "buttons": [
+                    {
+                      "id": "approve_deploy"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "approve_deploy",
+            "values": {},
+            "by": "ana"
+          }
+        }
+      ]
+    },
+    "code.submit_review": {
+      "id": "r-901"
+    },
+    "code.review_comments": [
+      {
+        "id": "c1",
+        "thread": "t1",
+        "path": "src/extrato/csv.ts",
+        "line": 22,
+        "author": "ana",
+        "body": "Inclua o cabeçalho mesmo sem lançamentos.",
+        "resolved": false,
+        "at": "2026-11-29T15:10:00Z"
+      },
+      {
+        "id": "c2",
+        "thread": "t2",
+        "path": "src/extrato/rota.ts",
+        "line": 8,
+        "author": "ana",
+        "body": "Nome da rota ok.",
+        "resolved": true,
+        "at": "2026-11-29T15:11:00Z"
+      }
+    ],
+    "code.resolve_thread": {
+      "resolved": true
+    },
+    "code.merge": {
+      "merged": true,
+      "sha": "4be1c9d07a2f"
+    },
+    "pipelines.pending_deployments": {
+      "$replies": [
+        [
+          {
+            "id": "9001",
+            "environment": "producao",
+            "run": "7010",
+            "reviewers": [],
+            "canApprove": true
+          }
+        ],
+        []
+      ]
+    },
+    "pipelines.review_deployment": {
+      "ok": true
+    }
+  }
+}

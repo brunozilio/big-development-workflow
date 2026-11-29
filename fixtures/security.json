@@ -1,0 +1,260 @@
+{
+  "workflow": "security",
+  "rounds": 300,
+  "item": {
+    "id": "i3",
+    "workflow": "security",
+    "title": "Vulnerabilidades · Loja · 2026-11-24",
+    "labels": [],
+    "language": "pt-BR",
+    "schedule": {
+      "day": "2026-11-24"
+    },
+    "application": {
+      "id": "loja",
+      "name": "Loja",
+      "bindings": {
+        "tracker": {
+          "connection": "jira",
+          "value": "LOJA"
+        }
+      },
+      "repositories": [
+        {
+          "id": "loja",
+          "directory": "/src/loja",
+          "bindings": {
+            "code": {
+              "connection": "github",
+              "value": "acme/loja"
+            },
+            "security": {
+              "connection": "veracode",
+              "value": "6f1d2c3a-loja"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "replies": {
+    "security.findings": [
+      {
+        "id": "311",
+        "title": "SQL Injection",
+        "severity": 5,
+        "kind": "static",
+        "status": "open",
+        "new": true,
+        "policy": true,
+        "cwe": {
+          "id": "89",
+          "name": "Improper Neutralization of Special Elements used in an SQL Command"
+        },
+        "cve": null,
+        "file": "src/extrato/consulta.ts",
+        "line": 42,
+        "module": null,
+        "component": null,
+        "version": null,
+        "description": "O filtro de período entra na consulta sem parâmetro.",
+        "found": "2026-11-23T03:00:00Z",
+        "url": "https://analysiscenter.example/findings/311"
+      },
+      {
+        "id": "312",
+        "title": "Cross-Site Scripting",
+        "severity": 4,
+        "kind": "static",
+        "status": "open",
+        "new": true,
+        "policy": true,
+        "cwe": {
+          "id": "79",
+          "name": "Improper Neutralization of Input During Web Page Generation"
+        },
+        "cve": null,
+        "file": "web/extrato/linha.tsx",
+        "line": 17,
+        "module": null,
+        "component": null,
+        "version": null,
+        "description": "A descrição do lançamento é renderizada como HTML.",
+        "found": "2026-11-23T03:00:00Z",
+        "url": "https://analysiscenter.example/findings/312"
+      },
+      {
+        "id": "313",
+        "title": "Information Exposure Through an Error Message",
+        "severity": 3,
+        "kind": "static",
+        "status": "open",
+        "new": true,
+        "policy": true,
+        "cwe": {
+          "id": "209",
+          "name": "Generation of Error Message Containing Sensitive Information"
+        },
+        "cve": null,
+        "file": "src/pix/rota.ts",
+        "line": 88,
+        "module": null,
+        "component": null,
+        "version": null,
+        "description": "A resposta de erro inclui a pilha da exceção.",
+        "found": "2026-11-23T03:00:00Z",
+        "url": "https://analysiscenter.example/findings/313"
+      }
+    ],
+    "code.pull_requests": [
+      {
+        "ref": "acme/loja#40",
+        "body": "Correções da semana passada\n\n<!-- security-findings: 313 -->"
+      }
+    ],
+    "tracker.projects": [
+      {
+        "id": "10000",
+        "key": "LOJA",
+        "name": "Loja"
+      }
+    ],
+    "tracker.fields": [
+      {
+        "key": "summary",
+        "name": "Resumo",
+        "required": true
+      }
+    ],
+    "tracker.statuses": [
+      "A fazer",
+      "Fazendo",
+      "Feito"
+    ],
+    "tracker.create_issue": {
+      "$replies": [
+        {
+          "ref": "LOJA-30",
+          "status": "A fazer",
+          "url": "https://acme.atlassian.net/browse/LOJA-30"
+        },
+        {
+          "ref": "LOJA-31",
+          "status": "A fazer",
+          "url": "https://acme.atlassian.net/browse/LOJA-31"
+        },
+        {
+          "ref": "LOJA-32",
+          "status": "A fazer",
+          "url": "https://acme.atlassian.net/browse/LOJA-32"
+        }
+      ]
+    },
+    "agent": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "name": "verifier"
+            }
+          },
+          "$reply": {
+            "text": "✓ consulta parametrizada\n✓ descrição escapada\nVEREDITO: APROVADO",
+            "session": "ver-3",
+            "output": null
+          }
+        },
+        {
+          "$reply": {
+            "text": "Summary: consulta do extrato parametrizada e descrição escapada na linha do extrato.",
+            "session": "fix-3",
+            "output": {
+              "branch": "bugfix/LOJA-30-vulnerabilidades"
+            }
+          }
+        }
+      ]
+    },
+    "exec": {
+      "$reply": {
+        "code": 0,
+        "output": "ok",
+        "stdout": "ok",
+        "stderr": ""
+      }
+    },
+    "code.open_pull_request": {
+      "ref": "acme/loja#58",
+      "number": 58,
+      "url": "https://github.com/acme/loja/pull/58",
+      "head": "bugfix/LOJA-30-vulnerabilidades",
+      "base": "develop",
+      "state": "open"
+    },
+    "code.review_comments": [],
+    "code.submit_review": {
+      "id": "r-58"
+    },
+    "tracker.schema": {
+      "default": "Tarefa",
+      "types": [
+        {
+          "name": "Tarefa",
+          "level": 1,
+          "children": [
+            {
+              "name": "Subtarefa"
+            }
+          ],
+          "statuses": [
+            {
+              "name": "A fazer",
+              "category": "todo"
+            },
+            {
+              "name": "Fazendo",
+              "category": "doing"
+            },
+            {
+              "name": "Feito",
+              "category": "done"
+            }
+          ]
+        }
+      ]
+    },
+    "tracker.issue": {
+      "ref": "LOJA-30",
+      "id": "10030",
+      "title": "Corrigir vulnerabilidades · 2026-11-24",
+      "status": "A fazer",
+      "url": "https://acme.atlassian.net/browse/LOJA-30",
+      "type": "Tarefa"
+    },
+    "status.set": null,
+    "wait.human": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "review"
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "approve",
+            "values": {},
+            "by": "carla"
+          }
+        }
+      ]
+    },
+    "tracker.transition": {
+      "ref": "LOJA-30",
+      "status": "Fazendo"
+    }
+  }
+}

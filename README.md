@@ -12,3 +12,20 @@ Agentes, workflows, pacote `packages/dev` e connectors (GitHub, Jira, SonarQube,
     bun test
 
 O harness em `test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, mcp), no mesmo formato do host do big.
+
+## Rodar um workflow com fixtures
+
+    big workflow run default
+    big workflow run pull-request --item '{"id":"i2", ...}'
+    bun run workflows            # roda os quatro e confere que terminam (aceita o caminho do big: bun scripts/workflows.ts ./big)
+
+`big workflow run <nome>` lê `workflows/<nome>.ts` e as respostas de `fixtures/<nome>.json` (ou `--fixtures <arquivo>`), roda o workflow sem host nenhum e imprime cada comando respondido e o estado final; sai com erro se o workflow não termina `completed`. `--name` escolhe o workflow quando o arquivo registra mais de um, `--item` troca o item.
+
+Um arquivo de fixtures tem `workflow` (o nome registrado), `item` (o que o gatilho entrega), `rounds` (máximo de ativações, padrão 256) e `replies`. Em `replies`, a chave é `capacidade.ação` para chamadas de connector (`tracker.create_issue`, `code.merge`) e o tipo para os demais comandos (`agent`, `exec`, `wait.human`, `wait.poll`, `event`, `status.set`); `call` e `*` valem como último recurso. O valor é a resposta, ou um objeto só de chaves `$`:
+
+- `{"$replies": [a, b]}`: uma resposta por chamada, na ordem; a última se repete;
+- `{"$when": [{"$match": {...}, "$reply": x}, ...]}`: a primeira regra cujo `$match` está contido no comando (objeto em parte, lista com qualquer elemento) responde; cada regra aceita `$reply`, `$replies`, `$error` ou `$unanswered`, e a sem `$match` vale para o resto;
+- `{"$error": "mensagem"}`: a chamada falha;
+- `{"$unanswered": true}`: o comando fica sem resposta (o `event` de um `race`, por exemplo).
+
+O mesmo `fixtures/` roda no `bun test` (`test/workflow/replayed.test.ts`, pelo `drive` do harness com `test/workflow/replies.ts`), então a fixture que o big aceita é a que o teste confere.

@@ -1,0 +1,265 @@
+{
+  "workflow": "pull-request",
+  "rounds": 300,
+  "item": {
+    "id": "i2",
+    "workflow": "pull-request",
+    "title": "Revisão pedida em acme/loja#42",
+    "labels": [],
+    "branch": "feature/LOJA-15-limite-pix",
+    "issue": null,
+    "language": "pt-BR",
+    "input": {
+      "sources": [
+        {
+          "kind": "pull_request",
+          "connection": "github",
+          "subject": "acme/loja#42",
+          "repository": "loja"
+        }
+      ]
+    },
+    "git": {
+      "loja": {
+        "base": "develop",
+        "head": "feature/LOJA-15-limite-pix"
+      }
+    },
+    "application": {
+      "id": "loja",
+      "name": "Loja",
+      "repositories": [
+        {
+          "id": "loja",
+          "directory": "/src/loja",
+          "bindings": {
+            "code": {
+              "connection": "github",
+              "value": "acme/loja",
+              "capabilities": [
+                "code",
+                "pipelines"
+              ]
+            }
+          },
+          "verify": [
+            "bun run lint",
+            "bun test"
+          ]
+        }
+      ]
+    }
+  },
+  "replies": {
+    "code.review_comments": [
+      {
+        "id": "c11",
+        "thread": "t11",
+        "path": "src/pix/limite.ts",
+        "line": 31,
+        "author": "carla",
+        "body": "O limite noturno precisa vir da configuração da conta, não fixo em R$ 1.000.",
+        "resolved": false,
+        "at": "2026-11-28T18:02:00Z"
+      },
+      {
+        "id": "c12",
+        "thread": "t12",
+        "path": "src/pix/limite.test.ts",
+        "line": 5,
+        "author": "carla",
+        "body": "Falta o caso de transferência às 20h em ponto.",
+        "resolved": false,
+        "at": "2026-11-28T18:04:00Z"
+      },
+      {
+        "id": "c13",
+        "thread": "t13",
+        "path": "src/pix/rota.ts",
+        "line": 12,
+        "author": "carla",
+        "body": "Ok.",
+        "resolved": true,
+        "at": "2026-11-28T18:05:00Z"
+      }
+    ],
+    "tracker.schema": {
+      "default": "Tarefa",
+      "types": [
+        {
+          "name": "Tarefa",
+          "level": 1,
+          "children": [],
+          "statuses": [
+            {
+              "name": "A fazer",
+              "category": "todo"
+            },
+            {
+              "name": "Fazendo",
+              "category": "doing"
+            },
+            {
+              "name": "Feito",
+              "category": "done"
+            }
+          ]
+        }
+      ]
+    },
+    "status.set": null,
+    "agent": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "name": "developer"
+            }
+          },
+          "$reply": {
+            "text": "Limite noturno lido da configuração da conta e teste das 20h adicionado.",
+            "session": "dev-7",
+            "output": {
+              "branch": "feature/LOJA-15-limite-pix"
+            }
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "name": "reviewer"
+            }
+          },
+          "$reply": {
+            "text": "Os dois comentários foram tratados.",
+            "session": "rev-7",
+            "output": null
+          }
+        },
+        {
+          "$reply": {
+            "text": "## Notas\n- Limite do Pix noturno pela configuração da conta",
+            "session": "rel-7",
+            "output": {
+              "notes": "## Notas\n- Limite do Pix noturno pela configuração da conta"
+            }
+          }
+        }
+      ]
+    },
+    "exec": {
+      "$reply": {
+        "code": 0,
+        "output": "ok",
+        "stdout": "ok",
+        "stderr": ""
+      }
+    },
+    "pipelines.runs": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "args": {
+                "ref": "feature/LOJA-15-limite-pix"
+              }
+            }
+          },
+          "$reply": [
+            {
+              "ref": "8120",
+              "state": "running"
+            }
+          ]
+        },
+        {
+          "$reply": [
+            {
+              "ref": "8125",
+              "state": "running"
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "$unanswered": true
+    },
+    "wait.poll": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "call": {
+                "args": {
+                  "run": "8120"
+                }
+              }
+            }
+          },
+          "$reply": {
+            "ref": "8120",
+            "state": "passed",
+            "jobs": []
+          }
+        },
+        {
+          "$reply": {
+            "ref": "8125",
+            "state": "passed",
+            "jobs": []
+          }
+        }
+      ]
+    },
+    "wait.human": {
+      "$when": [
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "review"
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "approve",
+            "values": {},
+            "by": "carla"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [
+                {
+                  "type": "merge"
+                }
+              ]
+            }
+          },
+          "$reply": {
+            "action": "merge",
+            "values": {
+              "method": "squash"
+            },
+            "by": "carla"
+          }
+        }
+      ]
+    },
+    "code.submit_review": {
+      "id": "r-77"
+    },
+    "code.resolve_thread": {
+      "resolved": true
+    },
+    "code.merge": {
+      "merged": true,
+      "sha": "c03e5aa91d4b"
+    },
+    "pipelines.pending_deployments": []
+  }
+}
