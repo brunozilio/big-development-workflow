@@ -7,7 +7,8 @@ Agentes, workflows, steps do fluxo e connectors do fluxo de desenvolvimento. O c
 - `ui/release.tsx`: a tela "Montar pacote" (botão, bandeja de arrastar, linha do pacote com os membros e a trilha de estágios) e o bloco `members`, como módulo de página (ver abaixo);
 - `connectors/`: GitHub, Jira, SonarQube, Veracode, AWS, Datadog, Figma, Zephyr e o `mock_changes` (sistema de mudanças simulado);
 - `skills/`: aws, datadog, code-review, code-reading, review, run, simplify e verify;
-- `tools/LSP.ts`: a ferramenta que pergunta ao language server do arquivo (definições, referências, chamadas, diagnósticos, impacto);
+- `plugins/language-servers.ts`: o plugin de language servers, todo em TypeScript sobre as primitivas genéricas do big (`ctx.process` para o processo longo com JSON-RPC sobre Content-Length, `ctx.install` para baixar com SHA-256 ou rodar npm/go na pasta de dados do plugin, `ctx.content.declared` para o catálogo): no início da sessão lê o catálogo, aplica as seções `lspServers` e `lspBlastRadius` das configurações (uma configuração versionada no projeto escolhe servidores mas não diz o que rodam), diz o que está disponível (`ctx.plugins["language-servers"]`), escreve a linha de Language servers do prompt e já sobe os servidores com raiz na pasta; depois de cada Edit/Write (`afterWrite`, até 8 s) junta ao resultado os diagnósticos do arquivo e, com `lspBlastRadius` ligado, os outros arquivos que usam o que a edição mudou; o cliente LSP, as raízes, a sincronização dos documentos e os relatórios ficam em `plugins/language-servers/`;
+- `tools/LSP.ts`: a ferramenta que pergunta ao language server do arquivo (definições, referências, chamadas, diagnósticos, impacto), oferecida só quando o plugin achou servidores; antes de instalar um servidor que falta ela pede a instalação (efeito `install`);
 - `language-servers/`: clangd, gopls, pyright, rust-analyzer e typescript, com a receita de instalação de cada um;
 - `environments.ts`: os ambientes do release (develop, HINT, HEXT, PROD), que `release.ts`, os workflows e o connector AWS importam; o SDK recebe a lista (`environmentOptions(environments)`) e não traz ambiente nenhum.
 
@@ -32,7 +33,7 @@ Além do fluxo, a camada acrescenta ao big:
     big sdk install node_modules/@brunozilio/sdk
     bun test
 
-O harness em `src/test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e a ferramenta LSP com um `ctx.lsp` falso (`src/test/tool.ts`).
+O harness em `src/test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e o plugin de language servers e a ferramenta LSP com `ctx.process`, `ctx.install`, `ctx.content` e `ctx.fs` falsos que imitam um language server em memória (`src/test/tool.ts`).
 
 ## Rodar um workflow com fixtures
 

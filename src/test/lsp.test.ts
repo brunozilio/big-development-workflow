@@ -27,7 +27,7 @@ test("the tool is offered only where language servers run and asks before it ins
   expect(lsp.offered(workspace)).toBe(true);
   expect(lsp.offered(new Workspace("/w", null, []))).toBe(false);
   expect(lsp.summary({ operation: "hover", file_path: "src/main.rs" })).toBe("hover src/main.rs");
-  expect(lsp.effects({ operation: "hover", file_path: "src/main.rs" }, workspace)).toEqual([{ read: "src/main.rs" }]);
+  expect(lsp.effects({ operation: "hover", file_path: "src/main.rs" }, workspace)).toEqual([{ read: "src/main.rs" }, { readTree: "." }]);
   expect(lsp.effects(null, workspace)).toEqual([]);
 });
 
@@ -120,7 +120,11 @@ test("asking for diagnostics installs a missing server", async () => {
   server.missing = "install rust-analyzer";
   server.diagnostics = [];
   const asked = { operation: "diagnostics", file_path: "src/main.rs" };
-  expect(lsp.effects(asked, workspace)).toContainEqual({ install: { server: "rust-analyzer", what: "install rust-analyzer" } });
+  const [install] = lsp.effects(asked, workspace).filter((effect) => "install" in effect);
+  expect(install.install.plugin).toBe("language-servers");
+  expect(install.install.name).toBe("rust-analyzer");
+  expect(install.install.what).toStartWith("install the rust-analyzer language server: download https://github.com/rust-lang/rust-analyzer/releases/download/");
+  expect(install.install.unless).toEqual({ commands: ["rust-analyzer"], files: ["rust-analyzer/rust-analyzer"] });
   const installed = lsp.run(asked, workspace);
   expect(installed.content.startsWith("Installed the ")).toBe(true);
   expect(installed.content.endsWith("No errors or warnings in src/main.rs.")).toBe(true);

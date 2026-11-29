@@ -1,11 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, extname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import * as plugin from "../plugins/language-servers.ts";
 
 export type Spec = { name: string; command: string; extensionToLanguage: Record<string, string>; install?: Record<string, unknown> } & Record<string, unknown>;
 
-export type Reply = { answer: unknown } | { busy: string } | { failed: string };
+export type Reply = { answer: unknown } | { busy: string } | { failed: string } | { error: { code: number; message: string } };
 
 export type Outcome = { content: string; isError: boolean };
 
@@ -31,10 +33,18 @@ export class FakeServer {
   answers: Reply[];
   readonly asked: [string, any][] = [];
   readonly synced: [string, string, string][] = [];
+  readonly notified: [string, any][] = [];
+  readonly launches: any[] = [];
   diagnostics: unknown[] | null = null;
   published: [string, unknown[]][] = [];
   missing: string | null = null;
+  installing = false;
+  failing: string | null = null;
   installs = 0;
+  readonly kept = new Map<string, any>();
+  readonly states = new Map<string, unknown>();
+  readonly counters = new Map<string, number>();
+  readonly running = new Set<string>();
 
   constructor(answers: Reply[] = []) {
     this.answers = [...answers];
@@ -45,18 +55,33 @@ export class FakeServer {
     return this.answers.shift() ?? { answer: null };
   }
 
-  sync(file: string, language: string, text: string): number {
-    this.synced.push([file, language, text]);
-    return this.synced.length;
+  heard(method: string, params: any) {
+    this.notified.push([method, params]);
+    const document = params?.textDocument;
+    if (method === "textDocument/didOpen") this.opened(document.uri, document.languageId, document.text, document.version);
+    if (method === "textDocument/didChange") this.opened(document.uri, this.languages.get(document.uri) ?? "", params.contentChanges[0].text, document.version);
+  }
+
+  private readonly languages = new Map<string, string>();
+
+  private opened(uri: string, language: string, text: string, version: number) {
+    this.languages.set(uri, language);
+    this.synced.push([pathOf(uri) ?? uri, language, text]);
+    if (this.diagnostics !== null) this.kept.set(uri, { uri, version, diagnostics: [...this.diagnostics] });
   }
 }
 
 export class Workspace {
+  settings: Record<string, { value: unknown; owners: boolean }[]> = {};
+  readonly data: string;
+
   constructor(
     readonly cwd: string,
     readonly server: FakeServer | null,
     readonly specs: Spec[],
-  ) {}
+  ) {
+    this.data = join(cwd, ".data");
+  }
 
   resolve(path: string): string {
     return isAbsolute(path) ? path : join(this.cwd, path);
@@ -65,12 +90,6 @@ export class Workspace {
   shown(path: string): string {
     const inside = relative(this.cwd, path);
     return inside.startsWith("..") || isAbsolute(inside) ? path : inside;
-  }
-
-  serverFor(file: string): { spec: Spec; language: string } | null {
-    const extension = extname(file);
-    const spec = this.specs.find((found) => extension !== "" && extension in found.extensionToLanguage);
-    return spec === undefined ? null : { spec, language: spec.extensionToLanguage[extension] };
   }
 }
 
@@ -90,81 +109,151 @@ export async function project(server: FakeServer | null, files: Record<string, s
   return new Workspace(cwd, server, (await shippedServers()).map(({ spec }) => spec));
 }
 
-function servers(workspace: Workspace): FakeServer {
-  if (workspace.server === null) throw new Error("No language servers are available in this run.");
-  return workspace.server;
+function fenced(workspace: Workspace, path: string): string {
+  const file = workspace.resolve(path);
+  if (relative(workspace.cwd, file).startsWith("..")) throw new Error(`${file} is outside what this call declared it reads`);
+  return file;
 }
 
-function opened(workspace: Workspace, file: string) {
-  const server = servers(workspace);
-  const found = workspace.serverFor(file);
-  if (found === null) throw new Error("No language server handles it.");
-  let installed: string | null = null;
-  if (server.missing !== null) {
-    server.missing = null;
-    server.installs += 1;
-    installed = found.spec.name;
-  }
-  return { server, language: found.language, installed };
-}
-
-function lines(path: string): string[] | null {
-  try {
-    return readFileSync(path, "utf8").split("\n");
-  } catch {
-    return null;
+function walked(workspace: Workspace, dir: string, depth: number, found: { path: string }[]) {
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (depth < 6 && name !== ".git") walked(workspace, path, depth + 1, found);
+    } else found.push({ path: relative(workspace.cwd, path) });
   }
 }
 
-export function lspOf(workspace: Workspace) {
+export function fsOf(workspace: Workspace) {
   return {
-    available: () => workspace.server !== null,
-    pending: (_: { path: string }) => servers(workspace).missing,
-    open({ path }: { path: string }) {
-      const file = workspace.resolve(path);
-      const named = workspace.shown(file);
-      servers(workspace);
-      let text: string;
-      try {
-        text = readFileSync(file, "utf8");
-      } catch (error) {
-        throw new Error(`Cannot read ${named}: ${error}`);
-      }
-      const { server, language, installed } = opened(workspace, file);
-      const version = server.sync(file, language, text);
-      return { file: named, uri: uriOf(file), text, version, installed };
+    read({ path }: { path: string }) {
+      return { text: readFileSync(fenced(workspace, path), "utf8") };
     },
-    request({ path, method, params }: { path: string; method: string; params?: unknown }) {
-      const { server } = opened(workspace, workspace.resolve(path));
-      const reply = server.request(method, params ?? null);
-      if ("answer" in reply) return { answer: reply.answer };
-      if ("busy" in reply) return { failed: reply.busy, busy: true };
-      return { failed: reply.failed, busy: false };
+    stat({ path }: { path: string }) {
+      const file = fenced(workspace, path);
+      return existsSync(file) ? { exists: true, dir: statSync(file).isDirectory() } : { exists: false };
     },
-    diagnostics({ path, version }: { path: string; version: number }) {
-      if (typeof version !== "number") throw new Error("version must be a number");
-      const { server } = opened(workspace, workspace.resolve(path));
-      return server.diagnostics === null ? null : [...server.diagnostics];
-    },
-    published({ path }: { path: string }) {
-      const { server } = opened(workspace, workspace.resolve(path));
-      return server.published.flatMap(([uri, items]) => {
-        const found = pathOf(uri);
-        return found === null ? [] : [{ file: workspace.shown(found), items }];
-      });
-    },
-    where({ uri, line }: { uri: string; line?: number }) {
-      const path = pathOf(uri);
-      if (path === null) return null;
-      const text = typeof line === "number" ? (lines(path)?.[line] ?? null) : null;
-      return { shown: workspace.shown(path), text };
+    walk() {
+      const found: { path: string }[] = [];
+      walked(workspace, workspace.cwd, 1, found);
+      return found;
     },
   };
 }
 
-export const contextOf = (workspace: Workspace) => ({ cwd: workspace.cwd, lsp: lspOf(workspace) });
+function served(workspace: Workspace): FakeServer {
+  if (workspace.server === null) throw new Error("no process");
+  return workspace.server;
+}
 
-export const factsOf = (workspace: Workspace) => ({ cwd: workspace.cwd, services: { lsp: workspace.server !== null, deferred: false, history: false, worklog: false } });
+export function processOf(workspace: Workspace) {
+  return {
+    which({ command }: { command: string }) {
+      if (workspace.server === null) return null;
+      if (command === "npm" || command === "go") return `/bin/${command}`;
+      return workspace.server.missing === null ? `/bin/${command}` : null;
+    },
+    start(options: any) {
+      const server = served(workspace);
+      if (server.failing !== null) throw new Error(server.failing);
+      server.launches.push(options);
+      const started = !server.running.has(options.key);
+      server.running.add(options.key);
+      return { state: "running", started, opened: [{ capabilities: {} }] };
+    },
+    request({ method, params }: { key: string; method: string; params?: unknown }) {
+      const reply = served(workspace).request(method, params ?? null);
+      if ("answer" in reply) return { result: reply.answer };
+      if ("busy" in reply) return { failed: reply.busy, busy: true };
+      if ("error" in reply) return { error: reply.error };
+      return { failed: reply.failed, busy: false };
+    },
+    notify({ method, params }: { key: string; method: string; params?: unknown }) {
+      served(workspace).heard(method, params);
+      return null;
+    },
+    waitFor({ match, atLeast }: { key: string; method: string; match: { uri: string }; atLeast: { version: number } }) {
+      const found = served(workspace).kept.get(match.uri);
+      return found !== undefined && (found.version === undefined || found.version >= atLeast.version) ? found : null;
+    },
+    kept() {
+      const server = served(workspace);
+      const listed = [...server.published.map(([uri, diagnostics]) => ({ uri, diagnostics })), ...server.kept.values()];
+      return listed.sort((a, b) => (a.uri < b.uri ? -1 : 1));
+    },
+    forget({ value }: { key: string; method: string; value: string }) {
+      served(workspace).kept.delete(value);
+      return null;
+    },
+    state: ({ key }: { key: string }) => served(workspace).states.get(key) ?? null,
+    setState({ key, value }: { key: string; value: unknown }) {
+      served(workspace).states.set(key, JSON.parse(JSON.stringify(value)));
+      return null;
+    },
+    next({ key, name }: { key: string; name: string }) {
+      const counters = served(workspace).counters;
+      const value = (counters.get(`${key}/${name}`) ?? 0) + 1;
+      counters.set(`${key}/${name}`, value);
+      return value;
+    },
+  };
+}
+
+export function installOf(workspace: Workspace) {
+  const program = (plugin: string, name: string, path: string) => join(workspace.data, plugin, name, path);
+  return {
+    status({ plugin, name, program: path }: { plugin: string; name: string; program: string }) {
+      const server = workspace.server;
+      if (server?.installing) return { state: "installing", program: program(plugin, name, path) };
+      return { state: server === null || server.missing !== null ? "absent" : "installed", program: program(plugin, name, path) };
+    },
+    run({ plugin, name, program: path }: { plugin: string; name: string; program: string }) {
+      const server = served(workspace);
+      server.installs += 1;
+      server.missing = null;
+      return { state: "installed", program: program(plugin, name, path) };
+    },
+  };
+}
+
+export function hostOf(workspace: Workspace) {
+  return {
+    cwd: workspace.cwd,
+    os: "macos",
+    arch: "aarch64",
+    data: workspace.server === null ? null : workspace.data,
+    settings: workspace.settings,
+    fs: fsOf(workspace),
+    process: processOf(workspace),
+    install: installOf(workspace),
+    content: { declared: () => workspace.specs.map((spec) => ({ path: `language-servers/${spec.name}.ts`, value: spec })) },
+  };
+}
+
+const space = (name: string): any =>
+  new Proxy(() => {
+    throw new Error(`ctx.${name} is not a function`);
+  }, { get: (_, key) => space(`${name}.${String(key)}`) });
+
+export const likeTheHost = <T extends object>(data: T): T =>
+  new Proxy(data, { get: (target, key) => (key in target ? target[key] : space(String(key))) });
+
+export function started(workspace: Workspace) {
+  const host = likeTheHost(hostOf(workspace));
+  const session = workspace.server === null ? { facts: { servers: [] } } : plugin.sessionStart(host);
+  return { host, session, facts: session?.facts ?? { servers: [] } };
+}
+
+export const contextOf = (workspace: Workspace) => {
+  const { facts } = started(workspace);
+  return likeTheHost({ ...hostOf(workspace), plugins: { "language-servers": facts } });
+};
+
+export function afterWrite(workspace: Workspace, path: string, before: string, after: string): string | null {
+  const { facts } = started(workspace);
+  const file = workspace.resolve(path);
+  return plugin.afterWrite({ path: file, file: workspace.shown(file), before, after }, likeTheHost({ ...hostOf(workspace), facts }));
+}
 
 export async function shipped(name: string) {
   const module = await import(`../tools/${name}.ts`);
@@ -172,9 +261,9 @@ export async function shipped(name: string) {
     module,
     spec: module.spec,
     run: (input: unknown, workspace: Workspace) => outcome(name, () => module.execute(input, contextOf(workspace))),
-    effects: (input: unknown, workspace: Workspace) => effectsOf(module.effects?.(input, { cwd: workspace.cwd }) ?? [], workspace),
+    effects: (input: unknown, workspace: Workspace) => module.effects?.(input, contextOf(workspace)) ?? [],
     summary: (input: unknown): string => module.summary?.(input) ?? "",
-    offered: (workspace: Workspace): boolean => (module.offered === undefined ? true : module.offered(factsOf(workspace)) === true),
+    offered: (workspace: Workspace): boolean => (module.offered === undefined ? true : module.offered(contextOf(workspace)) === true),
   };
 }
 
@@ -189,14 +278,4 @@ function outcome(name: string, run: () => unknown): Outcome {
   } catch (error) {
     return { content: `${name} failed: ${error instanceof Error ? error.message : error}`, isError: true };
   }
-}
-
-function effectsOf(declared: Record<string, unknown>[], workspace: Workspace): Record<string, unknown>[] {
-  return declared.flatMap((effect) => {
-    if (typeof effect.installFor !== "string") return [effect];
-    const file = workspace.resolve(effect.installFor);
-    const found = workspace.serverFor(file);
-    const what = workspace.server?.missing ?? null;
-    return what === null ? [] : [{ install: { server: found?.spec.name ?? "", what } }];
-  });
 }

@@ -1,3 +1,7 @@
+import { installAsked } from "../plugins/language-servers/asked.ts";
+import { servers } from "../plugins/language-servers/client.ts";
+import { languageServers } from "../plugins/language-servers/tool.ts";
+
 export const spec = {
   name: "LSP",
   input: {
@@ -48,6 +52,7 @@ export const spec = {
   },
   description: `Ask the file's language server about code: \`goToDefinition\`, \`findReferences\`, \`goToImplementation\`, \`hover\` (type and docs), \`incomingCalls\`/\`outgoingCalls\` (who calls a function, what it calls) at a position; \`documentSymbol\` (a file's outline) or \`workspaceSymbol\` (find a symbol by name across the project, with \`query\`). \`line\` and \`character\` count from 1, as Read shows them; point at the symbol's name. Prefer this over Grep to find where a symbol is defined or used: it follows the language's rules, not the text. To find a function or type by name, or to list a project's declarations, ask \`workspaceSymbol\` instead of a Grep for the language's keywords. Before reading a long file, ask \`documentSymbol\` and Read only the part you need; a short file is quicker read whole. \`diagnostics\` gives the file's current errors and warnings as the server sees them (the file is sent as it is on disk first); \`workspaceDiagnostics\` gives every error and warning the file's server has reported for the project so far, not only for that file. Both answer as one line per problem, errors first. Ask them after a change you are unsure of, instead of running a full build. \`impact\` (with \`line\` and, for a span, \`end_line\`) names the functions, methods and types declared on those lines and, for each, every other file that uses it, grouped by file: ask it before planning or making a change to see how far it reaches. The first question to a project can wait while its server starts.`,
   profile: { effects: ["read"], risk: "low", reversible: true, untrusted: false, sensitive: false },
+  clearable: true,
 };
 
 const OUTPUT = 30000;
@@ -83,12 +88,14 @@ const KINDS = [
 type Input = { operation?: string; file_path?: string; line?: number; character?: number; end_line?: number; query?: string };
 type Query = { operation: string; file: string; line: number; column: number; query: string };
 
-export function effects(input: Input | null) {
-  return typeof input?.file_path === "string" ? [{ read: input.file_path }, { installFor: input.file_path }] : [];
+export function effects(input: Input | null, ctx) {
+  if (typeof input?.file_path !== "string") return [];
+  const asked = installAsked(input.file_path, ctx ?? {});
+  return [{ read: input.file_path }, { readTree: "." }, ...(asked === null ? [] : [asked])];
 }
 
 export function offered(ctx) {
-  return ctx.services?.lsp === true;
+  return servers(ctx ?? {}).length > 0;
 }
 
 export function summary(input: Input | null) {
@@ -459,7 +466,9 @@ function clipped(text: string) {
   return `${characters.slice(0, OUTPUT).join("")}\n… [${characters.length - OUTPUT} more characters cut]`;
 }
 
-export function execute(input: Input, ctx) {
+export function execute(input: Input, given) {
+  const lsp = languageServers(given);
+  const ctx = new Proxy(given, { get: (target, key) => (key === "lsp" ? lsp : target[key]) });
   try {
     if (!ctx.lsp.available()) {
       throw new Error("No language servers are available in this run.");
