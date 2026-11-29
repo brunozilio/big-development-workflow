@@ -1,5 +1,5 @@
 import { step, actions, chat, markdown, transitionArgs } from "sdk";
-import { agentOptions, attempt, defined, effects, inLanguage, object, source, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, attempt, defined, effects, inLanguage, object, source, sourcesOf, waitOptions } from "sdk/steps/context.js";
 import { branchOf, cloudFor, issueOf, lanesOf, planOf, pullRequestsOf } from "./context.js";
 
 const NONE = "The delivered change needs no new infrastructure.";
@@ -13,7 +13,7 @@ const ASK = [{ id: DONE, label: "Done, it is provisioned", icon: "check", varian
 const STILL = [...ASK, { id: ANYWAY, label: "Continue without checking", icon: "right" }];
 
 function trackerOptions(ctx, opts) {
-  const connection = opts.trackerConnection ?? ctx.item.connection ?? undefined;
+  const connection = opts.trackerConnection ?? ctx.item.connection ?? sourcesOf(ctx, "issue")[0]?.connection ?? undefined;
   return { ...effects({ ...opts, connection }), ...(connection ? {} : { optional: true }) };
 }
 

@@ -3,9 +3,11 @@ import { plan, ticket, cases, develop, checks, pr, ci, quality, security, review
 import { environments } from "../environments.ts";
 import { branches } from "../branches.ts";
 import { pullRequest } from "../output.ts";
+import { reconcile } from "../reconcile.js";
 
 export default workflow({
   schema_version: 1,
+  reconcile,
   name: "entrega",
   default: true,
   accepts: ["issue", "text"],

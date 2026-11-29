@@ -461,7 +461,7 @@ describe("the step views", () => {
     const workflow = await defaultWorkflow();
     const view = (step: string, state: Json) => workflow.view(step, state);
     expect(await view("plan", { session: "s1" })).toEqual([{ type: "chat", session: "s1", composer: true }]);
-    expect(await view("ticket", { issue: "T-1" })).toEqual([{ type: "issue", ref: "T-1" }]);
+    expect(await view("ticket", { issue: "T-1" })).toEqual([{ type: "issue", key: "T-1", capability: "tracker", comment: true }]);
     expect(await view("develop", { session: "s2" })).toEqual([{ type: "chat", session: "s2", composer: false }]);
     expect(await view("checks", { output: "erro" })).toEqual([{ type: "logs", text: "erro" }]);
     const ran = [
@@ -485,7 +485,7 @@ describe("the step views", () => {
     expect((await view("checks", { session: "v1" }))[0].commands[0].state).toBe("running");
     expect(await view("checks", { session: "t1", state: "failed", output: "erro" })).toEqual([{ type: "logs", text: "erro" }]);
     expect(await view("pr", { title: "T", body: "B" })).toEqual([{ type: "markdown", text: "# T\n\nB" }]);
-    expect(await view("ci", { run: "R" })).toEqual([{ type: "pipeline", run: "R" }]);
+    expect(await view("ci", { run: "R" })).toEqual([{ type: "pipeline", run: "R", capability: "pipelines", gate: null }]);
     expect(await view("review", { pr: "P" })).toEqual([{ type: "review", change: "P", capability: "code" }]);
     expect(await view("review", { pr: "P", session: "r1" })).toEqual([
       { type: "review", change: "P", capability: "code", session: "r1" },
@@ -493,7 +493,7 @@ describe("the step views", () => {
     expect(await view("merge", { pr: "P", methods: ["squash"] })).toEqual([
       { type: "merge", change: "P", capability: "code", methods: ["squash"] },
     ]);
-    expect(await view("release", { run: "R" })).toEqual([{ type: "pipeline", run: "R" }]);
+    expect(await view("release", { run: "R" })).toEqual([{ type: "pipeline", run: "R", capability: "pipelines", gate: null }]);
     expect(await view("plan", {})).toEqual([]);
     const prs = {
       prs: [
@@ -517,12 +517,12 @@ describe("the step views", () => {
     ]);
     const runs = { run: "R1", runs: [{ run: "R1" }, { run: "R2" }] };
     expect(await view("ci", runs)).toEqual([
-      { type: "pipeline", run: "R1" },
-      { type: "pipeline", run: "R2" },
+      { type: "pipeline", run: "R1", capability: "pipelines", gate: null },
+      { type: "pipeline", run: "R2", capability: "pipelines", gate: null },
     ]);
     expect(await view("release", runs)).toHaveLength(2);
     expect(await view("release", { run: "R", notes: "## Notas", session: "s3" })).toEqual([
-      { type: "pipeline", run: "R" },
+      { type: "pipeline", run: "R", capability: "pipelines", gate: null },
       { type: "markdown", text: "## Notas" },
       { type: "chat", session: "s3", composer: false },
     ]);

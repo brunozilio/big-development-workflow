@@ -1,5 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, pick, words, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { bestMatch, binding, code, namesOf, options, pipelines } from "sdk/connectors/contracts.ts";
+import { bestMatch, binding, code, labelled, namesOf, options, pipelines } from "sdk/connectors/contracts.ts";
+import { LABELS } from "../labels.ts";
 import { api, get } from "./api.ts";
 import * as reviews from "./code.ts";
 import * as runs from "./pipelines.ts";
@@ -29,7 +30,7 @@ export function provider(_: unknown, ctx) {
       scopes: words(ctx.config.scopes),
       dialect: "form",
     },
-    actions: [...code(), ...pipelines(), options("code")],
+    actions: labelled([...code(), ...pipelines(), options("code")], LABELS),
   };
 }
 

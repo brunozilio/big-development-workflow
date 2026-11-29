@@ -1,4 +1,5 @@
 import { step, issue, markdown, form, actions } from "sdk";
+import { bindingOf } from "sdk/bindings.js";
 import { attempt, defined, effects, object, sourcesOf, unbound, waitOptions } from "sdk/steps/context.js";
 import { planOf } from "./context.js";
 
@@ -50,7 +51,7 @@ async function chooseProject(ctx, opts, projects) {
 }
 
 async function destination(ctx, opts, options) {
-  const given = opts.project ?? ctx.item.project;
+  const given = opts.project ?? ctx.item.project ?? bindingOf(object(ctx.item.application), "tracker")?.value;
   if (given) return { project: given };
   const listed = await attempt(() => ctx.call("tracker", "projects", {}, options));
   if (listed === null) return null;
@@ -112,7 +113,7 @@ function keyPrefix(key) {
 }
 
 async function issueProject(ctx, opts, existing, options) {
-  const known = opts.project ?? ctx.item.project ?? keyPrefix(existing);
+  const known = opts.project ?? ctx.item.project ?? bindingOf(object(ctx.item.application), "tracker")?.value ?? keyPrefix(existing);
   if (known || !ctx.workflow || ctx.workflow.statuses.length === 0 || opts.checkStatuses === false) return known;
   const found = await attempt(() => ctx.call("tracker", "issue", { issue: String(existing) }, options));
   return object(found).project ?? null;
@@ -172,13 +173,15 @@ export default step({
   view: shown,
   async run(ctx, opts) {
     const tracked = sourcesOf(ctx, "issue")[0];
-    const connection = opts.connection ?? ctx.item.connection ?? undefined;
+    const bound = bindingOf(object(ctx.item.application), "tracker");
+    const connection = opts.connection ?? ctx.item.connection ?? tracked?.connection ?? bound?.connection ?? undefined;
     const options = { ...effects({ ...opts, connection }), ...(connection ? {} : { optional: true }) };
     const existing = opts.issue ?? ctx.item.issue ?? tracked?.subject ?? object(ctx.output(ctx.step)).issue;
     if (existing) {
       const project = await issueProject(ctx, opts, existing, options);
       const checked = await checkStatuses(ctx, opts, project, options);
-      return ctx.pass({ issue: existing, created: false, ...checked });
+      const references = [defined({ kind: "issue", subject: String(existing), connection })];
+      return ctx.pass({ issue: existing, created: false, references, ...checked });
     }
     if (unbound(ctx, { ...opts, connection: opts.connection ?? ctx.item.connection }, "tracker")) return ctx.skip({ created: false, reason: UNBOUND });
     const chosen = await destination(ctx, opts, options);
@@ -205,6 +208,7 @@ export default step({
         title: created.title ?? plan.title,
         created: true,
         project: args.project,
+        references: [defined({ kind: "issue", subject: created.ref, url: created.url, connection })],
         subtasks: subtasks.length > 0 ? subtasks : undefined,
         ...checked,
       }),

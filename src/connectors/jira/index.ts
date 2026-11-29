@@ -17,7 +17,8 @@ import {
   unknownAction,
   words,
 } from "sdk/connectors/index.ts";
-import { binding, options, projectOptions, tracker } from "sdk/connectors/contracts.ts";
+import { binding, labelled, options, projectOptions, tracker } from "sdk/connectors/contracts.ts";
+import { LABELS } from "../labels.ts";
 import { items } from "sdk/connectors/mcp.ts";
 import { NO_SITE, NO_SITES, NO_TENANT, apiOf, isService, projectOf, siteApi, siteUrl } from "./api.ts";
 
@@ -50,7 +51,7 @@ export function provider() {
     logo: "logo.svg",
     capabilities: ["tracker"],
     auth: { kind: "loopback" },
-    actions: [...tracker(), options("tracker")],
+    actions: labelled([...tracker(), options("tracker")], LABELS),
     chooses: ["cloud_id"],
   };
 }

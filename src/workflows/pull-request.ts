@@ -3,9 +3,11 @@ import { develop, checks, ci, review, merge, release } from "../steps/index.js";
 import { environments } from "../environments.ts";
 import { branches } from "../branches.ts";
 import { pullRequest } from "../output.ts";
+import { reconcile } from "../reconcile.js";
 
 export default workflow({
   schema_version: 1,
+  reconcile,
   name: "pull-request",
   accepts: ["pull_request"],
   output: pullRequest,

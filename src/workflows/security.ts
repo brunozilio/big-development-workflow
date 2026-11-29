@@ -2,9 +2,11 @@ import { workflow } from "sdk";
 import { findings, ticket, develop, checks, pr, review } from "../steps/index.js";
 import { branches } from "../branches.ts";
 import { pullRequest } from "../output.ts";
+import { reconcile } from "../reconcile.js";
 
 export default workflow({
   schema_version: 1,
+  reconcile,
   name: "security",
   output: pullRequest,
   branches,

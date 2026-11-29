@@ -1,4 +1,4 @@
-import { flow } from "sdk/flow.js";
+import { flow } from "./flow.js";
 
 const gitflow = flow({
   branch: "feature/{issue}-{slug}",
