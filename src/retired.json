@@ -64,6 +64,34 @@
     {
       "from": "sdk/steps/findings.js",
       "to": "steps/findings.js"
+    },
+    {
+      "from": "sdk/release/index.js",
+      "to": "release/index.js"
+    },
+    {
+      "from": "sdk/release/change.js",
+      "to": "release/change.js"
+    },
+    {
+      "from": "sdk/release/gates.js",
+      "to": "release/gates.js"
+    },
+    {
+      "from": "sdk/release/publish.js",
+      "to": "release/publish.js"
+    },
+    {
+      "from": "sdk/release/rules.js",
+      "to": "release/rules.js"
+    },
+    {
+      "from": "sdk/release/tasks.js",
+      "to": "release/tasks.js"
+    },
+    {
+      "from": "sdk/release/view.js",
+      "to": "release/view.js"
     }
   ],
   "exports": [

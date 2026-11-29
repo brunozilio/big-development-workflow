@@ -18,8 +18,14 @@
       ]
     },
     "rootDirs": [
-      ".",
+      "./src",
       "./node_modules/@brunozilio/sdk/content"
-    ]
-  }
+    ],
+    "jsx": "react",
+    "jsxFactory": "React.createElement",
+    "jsxFragmentFactory": "React.Fragment"
+  },
+  "include": [
+    "src"
+  ]
 }

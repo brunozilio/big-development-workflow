@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 export const DEV = resolve(import.meta.dir, "../..");
-export const SDK = join(DEV, "node_modules/@brunozilio/sdk/content");
+export const SDK = join(DEV, "../node_modules/@brunozilio/sdk/content");
 export const RUNTIME = "sdk/index.js";
 
 const OUTSIDE = ["node_modules/", "test/", ".git/"];

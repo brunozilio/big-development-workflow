@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { drive, load } from "./harness.ts";
 import { type Fixtures, matches, replies } from "./replies.ts";
 
-const FOLDER = new URL("../../fixtures/", import.meta.url);
+const FOLDER = new URL("../fixtures/", import.meta.url);
 
 const named = readdirSync(FOLDER).filter((file) => file.endsWith(".json")).map((file) => file.replace(/\.json$/, ""));
 

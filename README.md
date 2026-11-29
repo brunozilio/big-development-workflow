@@ -1,16 +1,25 @@
 # big-development-workflow
 
-Agentes, workflows, steps do fluxo (`steps/`) e connectors do fluxo de desenvolvimento:
+Agentes, workflows, steps do fluxo e connectors do fluxo de desenvolvimento. O conteúdo fica em `src/`: o `package.json` declara `"big": { "content": "src", "ignore": ["test"] }`, então `big link` carrega `src/` como a camada e deixa de fora `src/test/` (e sempre `node_modules`). Na raiz ficam só `package.json`, `bun.lock`, `tsconfig.json`, `README.md` e `.gitignore`.
 
+- `steps/`: os steps do fluxo;
+- `release/`: o step `promotion` do pacote de release (portões por ambiente, mudanças, tarefas, cartão e a tela de estágios, membros e tarefas), que saiu do SDK do big; `arrival.js` diz quais entregas o pacote aceita (a base em que caíram e se caíram na faixa de onde o fluxo do repositório promove), e o workflow `package` declara isso em `groups.admits`, que o big consulta antes de abrir ou alimentar um pacote. Quem ainda importa `sdk/release/...` é redirecionado para cá pelo `retired.json`;
+- `ui/release.tsx`: a tela "Montar pacote" (botão, bandeja de arrastar, linha do pacote com os membros e a trilha de estágios) e o bloco `members`, como módulo de página (ver abaixo);
 - `connectors/`: GitHub, Jira, SonarQube, Veracode, AWS, Datadog, Figma, Zephyr e o `mock_changes` (sistema de mudanças simulado);
 - `skills/`: aws, datadog, code-review, code-reading, review, run, simplify e verify;
 - `tools/LSP.ts`: a ferramenta que pergunta ao language server do arquivo (definições, referências, chamadas, diagnósticos, impacto);
 - `language-servers/`: clangd, gopls, pyright, rust-analyzer e typescript, com a receita de instalação de cada um;
-- `environments.ts`: os ambientes do release (develop, HINT, HEXT, PROD), que `release.ts`, os workflows e o connector AWS importam; o SDK recebe a lista (`environmentOptions(environments)`, `release({ environments })`) e não traz ambiente nenhum.
+- `environments.ts`: os ambientes do release (develop, HINT, HEXT, PROD), que `release.ts`, os workflows e o connector AWS importam; o SDK recebe a lista (`environmentOptions(environments)`) e não traz ambiente nenhum.
 
 ## Usar no big
 
     big link .
+
+## Módulos de página
+
+Cada arquivo direto em `src/ui/` (`.tsx`, `.ts`, `.jsx`, `.js`) é um módulo de página: o big lista os das pastas ligadas em `GET /api/ui/modules`, compila o TSX (fábrica `React.createElement`) e serve o JavaScript em `GET /api/ui/modules/<link>/ui/<arquivo>`; a tela carrega cada um depois do login e chama o `export default` com o host. O módulo não importa nada em tempo de execução (só `import type`): tudo vem do host — `React`, `motion`, os componentes de `ui`, `useItems`, `useTitle`, `useLanguage`, `useSend`, `items` (`DRAG_TYPE`, `membersOf`, `get`, `set`) e `api` (`items`, `createItem`, `input`, `step`, `groupingWorkflow`, que passam pelo contrato da tela e têm mock) —, e ele registra `host.block(tipo, componente)` para um bloco que o núcleo não conhece e `host.board(hook)` para pôr ação, bandeja, itens escondidos, arrasto e linha própria na lista de itens. As classes de estilo são as que a tela do big já usa; o resto vai em `style`.
+
+Segurança: o módulo roda na origem do app, com os mesmos poderes da tela de quem está logado. O big só serve módulos de pastas que o usuário ligou com `big link`; ligue só pastas em que confia.
 
 Além do fluxo, a camada acrescenta ao big:
 
@@ -23,15 +32,16 @@ Além do fluxo, a camada acrescenta ao big:
     big sdk install node_modules/@brunozilio/sdk
     bun test
 
-O harness em `test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e a ferramenta LSP com um `ctx.lsp` falso (`test/tool.ts`).
+O harness em `src/test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e a ferramenta LSP com um `ctx.lsp` falso (`src/test/tool.ts`).
 
 ## Rodar um workflow com fixtures
 
-    big workflow run default
-    big workflow run pull-request --item '{"id":"i2", ...}'
-    bun run workflows            # roda cada arquivo de fixtures/ e confere que termina (aceita o caminho do big: bun scripts/workflows.ts ./big)
+    cd src
+    big workflow run default --fixtures test/fixtures/default.json
+    big workflow run pull-request --fixtures test/fixtures/pull-request.json --item '{"id":"i2", ...}'
+    bun run workflows            # roda cada arquivo de src/test/fixtures/ e confere que termina (aceita o caminho do big: bun src/test/workflows.ts ./big)
 
-`big workflow run <nome>` lê `workflows/<nome>.ts` e as respostas de `fixtures/<nome>.json` (ou `--fixtures <arquivo>`), roda o workflow sem host nenhum e imprime cada comando respondido e o estado final; sai com erro se o workflow não termina `completed`. `--name` escolhe o workflow quando o arquivo registra mais de um, `--item` troca o item.
+`big workflow run <nome>`, de dentro de `src/`, lê `workflows/<nome>.ts` e as respostas do arquivo de `--fixtures` (sem ele, `fixtures/<nome>.json`, que aqui fica em `test/fixtures/`), roda o workflow sem host nenhum e imprime cada comando respondido e o estado final; sai com erro se o workflow não termina `completed`. `--name` escolhe o workflow quando o arquivo registra mais de um, `--item` troca o item.
 
 Um arquivo de fixtures tem `workflow` (o nome registrado), `item` (o que o gatilho entrega), `rounds` (máximo de ativações, padrão 256) e `replies`. Em `replies`, a chave é `capacidade.ação` para chamadas de connector (`tracker.create_issue`, `code.merge`) e o tipo para os demais comandos (`agent`, `exec`, `wait.human`, `wait.poll`, `event`, `status.set`); `call` e `*` valem como último recurso. O valor é a resposta, ou um objeto só de chaves `$`:
 
@@ -40,8 +50,8 @@ Um arquivo de fixtures tem `workflow` (o nome registrado), `item` (o que o gatil
 - `{"$error": "mensagem"}`: a chamada falha;
 - `{"$unanswered": true}`: o comando fica sem resposta (o `event` de um `race`, por exemplo).
 
-O mesmo `fixtures/` roda no `bun test` (`test/workflow/replayed.test.ts`, pelo `drive` do harness com `test/workflow/replies.ts`), então a fixture que o big aceita é a que o teste confere.
+O mesmo `src/test/fixtures/` roda no `bun test` (`src/test/workflow/replayed.test.ts`, pelo `drive` do harness com `src/test/workflow/replies.ts`), então a fixture que o big aceita é a que o teste confere.
 
-Uma variante de um workflow fica em `fixtures/<nome>.<variante>.json` e roda com `big workflow run <nome> --fixtures fixtures/<nome>.<variante>.json`; `package.changes` liga uma conexão de mudanças (`bindings.changes` com campos e perfis por ambiente) e passa pela abertura, atualização e consulta de cada mudança até `done`, por `sleep` em HEXT e pelo evento `changes.status.changed` em PROD.
+Uma variante de um workflow fica em `src/test/fixtures/<nome>.<variante>.json` e roda com `big workflow run <nome> --fixtures test/fixtures/<nome>.<variante>.json`; `package.changes` liga uma conexão de mudanças (`bindings.changes` com campos e perfis por ambiente) e passa pela abertura, atualização e consulta de cada mudança até `done`, por `sleep` em HEXT e pelo evento `changes.status.changed` em PROD.
 
-As regras de resposta do big (Rust) e de `replies.ts` são conferidas pelos mesmos vetores, que vêm com o SDK em `node_modules/@brunozilio/sdk/content/sdk/conformance/replies.json` (chave de cada comando, casamento de padrões e sequências de comandos com a resposta, o erro, o comando deixado sem resposta ou a falha esperada); `test/workflow/conformance.test.ts` roda esses vetores aqui e o big roda os mesmos no próprio teste, então reinstalar o SDK traz os vetores novos.
+As regras de resposta do big (Rust) e de `replies.ts` são conferidas pelos mesmos vetores, que vêm com o SDK em `node_modules/@brunozilio/sdk/content/sdk/conformance/replies.json` (chave de cada comando, casamento de padrões e sequências de comandos com a resposta, o erro, o comando deixado sem resposta ou a falha esperada); `src/test/workflow/conformance.test.ts` roda esses vetores aqui e o big roda os mesmos no próprio teste, então reinstalar o SDK traz os vetores novos.

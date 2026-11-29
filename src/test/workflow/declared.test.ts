@@ -29,7 +29,7 @@ describe("what the workflows declare", () => {
       const described = await (await load(`workflows/${name}.ts`)).describe();
       declared[name] = described.workflows.find((shape: Json) => shape.groups)?.groups ?? null;
     }
-    expect(declared).toEqual({ default: null, "pull-request": null, security: null, package: { link: "link", unlink: "unlink" } });
+    expect(declared).toEqual({ default: null, "pull-request": null, security: null, package: { link: "link", unlink: "unlink", admits: true } });
   });
 
   test("the ticket step provides the item's issue under any id", async () => {
