@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "commands": [
+    "cargo check",
+    "cargo build",
+    "cargo test",
+    "cargo nextest",
+    "cargo clippy",
+    "cargo fmt",
+    "cargo tree",
+    "cargo metadata",
+    "bun test",
+    "npm test",
+    "node --version",
+    "python3 --version"
+  ],
+  "runners": [
+    "cargo",
+    "npm",
+    "npx",
+    "bun",
+    "bunx",
+    "yarn",
+    "pnpm",
+    "docker",
+    "kubectl",
+    "aws",
+    "gh",
+    "python",
+    "python3",
+    "node",
+    "deno",
+    "go",
+    "make",
+    "just",
+    "terraform",
+    "pip",
+    "uv"
+  ]
+}

@@ -12,6 +12,12 @@ Agentes, workflows, steps do fluxo (`steps/`) e connectors do fluxo de desenvolv
 
     big link .
 
+Além do fluxo, a camada acrescenta ao big:
+
+- `safety/allowed-commands.json`: comandos e runners de desenvolvimento (cargo, bun, npm, gh, kubectl, aws, terraform, docker…), somados por camada à lista inicial do big, que traz só o shell básico e o git;
+- `openers/vscode.ts`: abre arquivo e pastas no VS Code (`vscode://file`), com um `.code-workspace` ao lado do item quando são várias pastas;
+- `context/pointers/symbols.ts`: a cada prompt, aponta os arquivos e símbolos que casam com ele (`git grep` por definições).
+
 ## Testar
 
     big sdk install node_modules/@brunozilio/sdk
