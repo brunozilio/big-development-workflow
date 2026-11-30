@@ -9,9 +9,9 @@ const SOURCE = readFileSync(join(import.meta.dir, "../ui/release.tsx"), "utf8");
 const item = (fields: Record<string, unknown>) => ({ id: "x", group: "delivered", archivedAt: null, links: [], groups: null, ...fields });
 
 describe("the package board shipped as a page module", () => {
-  test("imports nothing at run time, so the app serves it and hands it everything through the host", () => {
+  test("imports only its own files at run time, so the app serves it and hands it everything through the host", () => {
     const imports = SOURCE.split("\n").filter((line) => /^\s*import\s/.test(line) && !/^\s*import\s+type\s/.test(line));
-    expect(imports).toEqual([]);
+    expect(imports.filter((line) => !/from "\.\.?\//.test(line))).toEqual([]);
     expect(SOURCE).not.toMatch(/\bfetch\(|\/api\//);
   });
 

@@ -1,0 +1,13 @@
+[
+  {
+    "avatar": "https://tracker.test/app.png",
+    "id": "1",
+    "key": "APP",
+    "name": "Aplicativo"
+  },
+  {
+    "id": "2",
+    "key": "OPS",
+    "name": "Operações"
+  }
+]

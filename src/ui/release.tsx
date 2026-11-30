@@ -1,3 +1,5 @@
+import { stageStep } from "./development/stageStep.ts";
+
 type Host = any;
 type Item = any;
 
@@ -71,7 +73,7 @@ export default function release(host: Host) {
   const { React } = host;
   const { useEffect, useMemo, useState } = React;
   const { motion, AnimatePresence, Collapse, tween } = host.motion;
-  const { Button, IconButton, Icon, Tooltip, cn, toast, IssueKey, LiveDot, Node, OriginCell, stop, stageStep, SendError } = host.ui;
+  const { Button, IconButton, Icon, Tooltip, cn, toast, OriginKey, LiveDot, Node, OriginCell, stop, SendError } = host.ui;
   const { DRAG_TYPE, membersOf } = host.items;
 
   const useSay = () => {
@@ -147,9 +149,9 @@ export default function release(host: Host) {
       : {};
     return (
       <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e: any) => openOnKey(e, onOpen)} {...drag} className={cn("flex min-h-[44px] cursor-pointer items-center gap-3 rounded-control pl-9 pr-2.5 transition-colors hover:bg-hover", canMove && "cursor-grab active:cursor-grabbing")}>
-        {it.issue && (
+        {it.origin && (
           <OriginCell>
-            <IssueKey issue={it.issue} className="min-w-0 shrink" />
+            <OriginKey origin={it.origin} className="min-w-0 shrink" />
           </OriginCell>
         )}
         <span className="truncate text-base text-fg2">{title(it)}</span>
@@ -224,7 +226,7 @@ export default function release(host: Host) {
     return (
       <li draggable onDragStart={start} className="group flex min-h-[44px] cursor-grab items-center gap-3 rounded-control px-2.5 transition-colors hover:bg-hover active:cursor-grabbing">
         <Icon name="drag" size={14} className="text-faint" />
-        {it.issue && <IssueKey issue={it.issue} />}
+        {it.origin && <OriginKey origin={it.origin} />}
         <span className="truncate text-base text-fg">{title(it)}</span>
         <IconButton tooltip={t("back")} size="sm" className="ml-auto" onClick={onReturn}>
           <Icon name="close" size={14} />
@@ -304,7 +306,7 @@ export default function release(host: Host) {
   }
 
   async function build(workflow: string, commands: any, application: string | null, title: string, ids: string[]) {
-    const it = await host.api.createItem({ application, workflow, text: title, issue: null, model: "auto", effort: "medium", fast: false, attachments: [] });
+    const it = await host.api.createItem({ application, workflow, text: title, model: "auto", effort: "medium", attachments: [] });
     host.items.set((all: Item[]) => (all.some((x) => x.id === it.id) ? all : [it, ...all]));
     const live = await ready(it.id);
     await send(live, (live.groups ?? commands).link, { items: ids });
@@ -359,7 +361,7 @@ export default function release(host: Host) {
             const known = items.find((it: Item) => it.id === member.id);
             return (
               <li key={member.id} className="group flex min-h-[44px] items-center gap-3">
-                {known?.issue ? <IssueKey issue={known.issue} /> : member.issue && <span className="min-w-[88px] text-base text-fg2">{member.issue}</span>}
+                {known?.origin ? <OriginKey origin={known.origin} /> : member.issue && <span className="min-w-[88px] text-base text-fg2">{member.issue}</span>}
                 <span className="truncate text-base text-fg">{known ? title(known) : member.title}</span>
                 {removable && (
                   <IconButton tooltip={t("unlink")} size="sm" className="ml-auto" disabled={busy} onClick={() => void told(block.remove, { item: member.id })}>
