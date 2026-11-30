@@ -200,18 +200,18 @@ export function processOf(workspace: Workspace) {
 }
 
 export function installOf(workspace: Workspace) {
-  const program = (plugin: string, name: string, path: string) => join(workspace.data, plugin, name, path);
+  const program = (name: string, path: string) => join(workspace.data, "language-servers", name, path);
   return {
-    status({ plugin, name, program: path }: { plugin: string; name: string; program: string }) {
+    status({ name, program: path }: { name: string; program: string }) {
       const server = workspace.server;
-      if (server?.installing) return { state: "installing", program: program(plugin, name, path) };
-      return { state: server === null || server.missing !== null ? "absent" : "installed", program: program(plugin, name, path) };
+      if (server?.installing) return { state: "installing", program: program(name, path) };
+      return { state: server === null || server.missing !== null ? "absent" : "installed", program: program(name, path) };
     },
-    run({ plugin, name, program: path }: { plugin: string; name: string; program: string }) {
+    run({ name, program: path }: { name: string; program: string }) {
       const server = served(workspace);
       server.installs += 1;
       server.missing = null;
-      return { state: "installed", program: program(plugin, name, path) };
+      return { state: "installed", program: program(name, path) };
     },
   };
 }

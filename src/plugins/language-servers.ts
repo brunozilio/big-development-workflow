@@ -1,3 +1,5 @@
+import type { PluginSpec } from "sdk/machine.ts";
+
 import { PLUGIN, type Layer, type Resolved, declared, environment, merged, recipe } from "./language-servers/catalog.ts";
 import { type Opened, dataOf, diagnostics, installedProgram, placed, servers as known, programOf, request, shown, started, sync } from "./language-servers/client.ts";
 import { inside, serverFor, uriOf as uriOfFile } from "./language-servers/paths.ts";
@@ -24,7 +26,7 @@ const server = {
   additionalProperties: false,
 };
 
-export const spec = {
+export const spec: PluginSpec = {
   name: PLUGIN,
   tools: ["LSP"],
   settings: [

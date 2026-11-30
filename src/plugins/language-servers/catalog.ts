@@ -1,3 +1,5 @@
+import type { InstallStep } from "sdk/machine.ts";
+
 import type { Server } from "./paths.ts";
 
 export const PLUGIN = "language-servers";
@@ -6,9 +8,7 @@ export const NPM_FLAGS = ["--ignore-scripts", "--no-audit", "--no-fund", "--logl
 
 export type Layer = { value: unknown; owners: boolean };
 
-export type Step = { download: { url: string; sha256: string; archive: string } } | { run: { command: string; args: string[]; env?: Record<string, string> } };
-
-export type Install = { program: string; steps: Step[]; what: string; needs: string | null; runtime: string | null };
+export type Install = { program: string; steps: InstallStep[]; what: string; needs: string | null; runtime: string | null };
 
 export type Resolved = Omit<Server, "install"> & { onPath: string | null; install: Install | null };
 

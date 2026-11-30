@@ -121,7 +121,7 @@ test("asking for diagnostics installs a missing server", async () => {
   server.diagnostics = [];
   const asked = { operation: "diagnostics", file_path: "src/main.rs" };
   const [install] = lsp.effects(asked, workspace).filter((effect) => "install" in effect);
-  expect(install.install.plugin).toBe("language-servers");
+  expect("plugin" in install.install).toBe(false);
   expect(install.install.name).toBe("rust-analyzer");
   expect(install.install.what).toStartWith("install the rust-analyzer language server: download https://github.com/rust-lang/rust-analyzer/releases/download/");
   expect(install.install.unless).toEqual({ commands: ["rust-analyzer"], files: ["rust-analyzer/rust-analyzer"] });

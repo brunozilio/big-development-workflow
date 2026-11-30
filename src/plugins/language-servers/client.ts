@@ -1,3 +1,5 @@
+import type { AgentMachine, AgentStart } from "sdk/machine.ts";
+
 import { PLUGIN, type Resolved, missing } from "./catalog.ts";
 import { baseName, inside, join, pathOf, relative, rootOf, serverFor, unhandled, uriOf } from "./paths.ts";
 
@@ -16,6 +18,8 @@ export type Opened = { key: string; server: Resolved; language: string; root: st
 export type Failed = { failed: string; busy: boolean };
 
 const plain = (value: unknown): value is Record<string, any> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const machine = (ctx): AgentMachine => ctx;
 
 export function servers(ctx): Resolved[] {
   const given = "facts" in ctx && plain(ctx.facts) ? ctx.facts : plain(ctx.plugins) ? ctx.plugins[PLUGIN] : null;
@@ -62,7 +66,7 @@ export function capabilities() {
   };
 }
 
-export function launch(opened: Opened, program: string, waitMs: number) {
+export function launch(opened: Opened, program: string, waitMs: number): AgentStart {
   const rootUri = uriOf(opened.root);
   const folder = baseName(opened.root) || "root";
   const { server } = opened;
@@ -90,30 +94,30 @@ export function launch(opened: Opened, program: string, waitMs: number) {
 
 export function installedProgram(ctx, server: Resolved): { state: string; program?: string; reason?: string } {
   if (server.install === null) return { state: "absent" };
-  return ctx.install.status({ plugin: PLUGIN, name: server.name, program: server.install.program });
+  return machine(ctx).install.status({ name: server.name, program: server.install.program });
 }
 
 export function programOf(ctx, server: Resolved): string | null {
-  const found = ctx.process.which({ command: server.command });
+  const found = machine(ctx).process.which({ command: server.command });
   if (typeof found === "string") return found;
   const status = installedProgram(ctx, server);
   return status.state === "installed" ? status.program : null;
 }
 
 export function install(ctx, server: Resolved): { program: string; installed: boolean } {
-  const found = ctx.process.which({ command: server.command });
+  const found = machine(ctx).process.which({ command: server.command });
   if (typeof found === "string") return { program: found, installed: false };
   if (server.install === null) throw new Error(missing(server));
   const before = installedProgram(ctx, server);
   if (before.state === "installed") return { program: before.program, installed: false };
-  const done = ctx.install.run({ plugin: PLUGIN, name: server.name, program: server.install.program, steps: server.install.steps });
+  const done = machine(ctx).install.run({ name: server.name, program: server.install.program, steps: server.install.steps });
   if (done.state === "installed") return { program: done.program, installed: true };
   if (done.state === "installing") throw new Error(`${server.name} is installing in the background; ask again shortly.`);
   throw new Error(done.reason ?? `Could not install ${server.name}.`);
 }
 
 export function started(ctx, opened: Opened, program: string, waitMs: number): boolean {
-  const answer = ctx.process.start(launch(opened, program, waitMs));
+  const answer = machine(ctx).process.start(launch(opened, program, waitMs));
   return answer?.state === "running";
 }
 
@@ -126,7 +130,7 @@ export function start(ctx, opened: Opened, program: string) {
 type Documents = { uses: number; open: Record<string, { version: number; used: number }> };
 
 function documents(ctx, key: string): Documents {
-  const kept = ctx.process.state({ key });
+  const kept = machine(ctx).process.state({ key });
   return kept !== null && typeof kept === "object" && typeof kept.open === "object" ? kept : { uses: 0, open: {} };
 }
 
@@ -157,7 +161,7 @@ export function sync(ctx, opened: Opened, file: string, text: string): number {
 
 export function request(ctx, opened: Opened, method: string, params: unknown, waitMs = ANSWER_WAIT): { result: unknown } | Failed {
   const name = opened.server.name;
-  const reply = ctx.process.request({ key: opened.key, method, params, waitMs });
+  const reply = machine(ctx).process.request({ key: opened.key, method, params, waitMs });
   if (reply !== null && typeof reply === "object" && "result" in reply) return { result: reply.result };
   if (reply?.error !== undefined) {
     const code = reply.error?.code;
@@ -169,13 +173,13 @@ export function request(ctx, opened: Opened, method: string, params: unknown, wa
 }
 
 export function diagnostics(ctx, opened: Opened, file: string, version: number, waitMs: number): unknown[] | null {
-  const found = ctx.process.waitFor({ key: opened.key, method: DIAGNOSTICS, match: { uri: uriOf(file) }, atLeast: { version }, waitMs });
+  const found = machine(ctx).process.waitFor({ key: opened.key, method: DIAGNOSTICS, match: { uri: uriOf(file) }, atLeast: { version }, waitMs });
   if (found === null || found === undefined) return null;
   return Array.isArray(found.diagnostics) ? found.diagnostics : [];
 }
 
 export function published(ctx, opened: Opened): { file: string; items: unknown[] }[] {
-  const kept = ctx.process.kept({ key: opened.key, method: DIAGNOSTICS }) ?? [];
+  const kept = machine(ctx).process.kept({ key: opened.key, method: DIAGNOSTICS }) ?? [];
   return kept.flatMap((params) => {
     const path = pathOf(params?.uri);
     return path === null ? [] : [{ file: relative(path, ctx.cwd) || path, items: Array.isArray(params.diagnostics) ? params.diagnostics : [] }];
