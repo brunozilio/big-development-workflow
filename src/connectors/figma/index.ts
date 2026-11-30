@@ -1,5 +1,5 @@
 import { type ConfigSchema, type Creds, type Language, type SecretPatterns, checked, fail, json, pick, send, siteOf, text, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { design } from "sdk/connectors/contracts.ts";
+import { design } from "./contracts.ts";
 import { base, heldBy, userOf } from "./login.ts";
 
 export { session } from "./login.ts";
