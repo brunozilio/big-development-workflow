@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
 
 import { declared, environment, merged, recipe, spec as read } from "../plugins/language-servers/catalog.ts";
+import * as plugin from "../plugins/language-servers.ts";
 import { MOST_OPEN, launch, placed, request, sync } from "../plugins/language-servers/client.ts";
 import { pathOf, rootFor, rootOf, serverFor, uriOf } from "../plugins/language-servers/paths.ts";
 import { callers, changedLines, changedSymbols, installing, report } from "../plugins/language-servers/report.ts";
@@ -370,6 +371,8 @@ test("a server that cannot start leaves the edit alone", async () => {
 });
 
 test("the tool declares its results can be cleared", async () => {
-  expect((await shipped("LSP")).spec.clearable).toBe(true);
+  const { spec } = await shipped("LSP");
+  expect(spec.clearable).toBe(true);
+  expect([spec.plugin, plugin.spec.name, plugin.spec.tools]).toEqual(["language-servers", "language-servers", ["LSP"]]);
   expect(environment([])).toBeNull();
 });

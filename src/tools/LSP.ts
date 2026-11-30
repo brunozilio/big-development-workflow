@@ -4,6 +4,7 @@ import { languageServers } from "../plugins/language-servers/tool.ts";
 
 export const spec = {
   name: "LSP",
+  plugin: "language-servers",
   input: {
     "additionalProperties": false,
     "properties": {

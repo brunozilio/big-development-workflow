@@ -26,6 +26,7 @@ const server = {
 
 export const spec = {
   name: PLUGIN,
+  tools: ["LSP"],
   settings: [
     {
       key: "lspServers",
