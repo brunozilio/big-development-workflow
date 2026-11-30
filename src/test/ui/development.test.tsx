@@ -162,6 +162,31 @@ describe("the development blocks on a step", () => {
   });
 });
 
+describe("every declared block opens", () => {
+  const stage = { id: "prd", label: "Produção", short: "PRD", icon: "sCode", state: "running", gate: "change", window: null, picker: true, change: { key: "CHG-1", status: "open", label: "Aberta", url: null }, busy: null, actions: [{ id: "deploy", label: "Implantar" }] };
+  const task = { id: "t1", kind: "manual", title: "Rodar script", detail: "", owner: null, link: null, start: "", end: "", files: [] };
+  const pull = { ref: "o/r#3", number: 3, title: "Loja virtual", state: "open", head: "big/x", base: "main", author: "dev", body: "corpo" };
+  const run = { pipeline: "CI", state: "failed", head: "h", jobs: [{ key: "build", name: "build", state: "passed", needs: [], steps: [{ name: "compila", state: "passed" }] }] };
+  const quality = { gate: "failed", ratings: { reliability: "A", security: "B", maintainability: "C" }, counts: { bugs: 1, vulnerabilities: 0, smells: 2, hotspots: 1, hotspotsReviewed: 0 }, coverage: 71.4, duplication: null, conditions: [{ metric: "m", label: "Cobertura", value: "71%", threshold: "80%", passed: false }], issues: [{ key: "k", type: "bug", message: "nulo", file: "a.ts", line: 1, url: null }], total: 1 };
+  const answer = (action: string) => (action === "pipelines.run" ? run : action === "code.files_diff" ? [{ path: "a.rs", additions: 1, deletions: 0, patch: "@@ -1 +1 @@\n+x" }] : action === "code.review_comments" ? [] : pull);
+  const shown: [string, Record<string, unknown>, string][] = [
+    ["change", { connection: "c", change: "o/r#3" }, "Loja virtual"],
+    ["review", { connection: "c", change: "o/r#3", waiting: true }, "a.rs"],
+    ["pipeline", { connection: "c", run: "9" }, "compila"],
+    ["quality", { connection: "c", project: "p", report: quality }, "nulo"],
+    ["cases", { cases: [{ title: "Cria", kind: "api", given: ["x"], when: ["y"], then: ["z"] }], approve: "ok", waiting: true }, "Cria"],
+    ["stages", { stages: [stage], waiting: true }, "CHG-1"],
+    ["tasks", { tasks: [task], kinds: [{ kind: "manual", icon: "task", tone: "info" }], waiting: false }, "Rodar script"],
+  ];
+  for (const [type, block, expected] of shown) {
+    test(type, async () => {
+      fake.answer = (_, action) => answer(action);
+      const view = show(type, block);
+      await lib.waitFor(() => expect(view.queryAllByText(expected).length).toBeGreaterThan(0), wait);
+    });
+  }
+});
+
 describe("the security screen", () => {
   const application = {
     id: "a",
