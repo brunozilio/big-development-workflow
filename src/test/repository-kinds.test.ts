@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { closing, fields, kinds } from "../repository-kinds.ts";
+import { closing, fields, kinds, named } from "../repository-kinds.ts";
 
 test("os tipos de repositório de desenvolvimento trabalham no worktree git e se descrevem para o agente", () => {
   const listed = kinds({ language: "en" });
@@ -22,4 +22,5 @@ test("os campos de um repositório dizem tipo, rótulo e o que o agente lê de c
   expect(declared.find((field) => field.key === "remote")?.suggests).toBe("code");
   expect(declared.filter((field) => field.type === "lines").every((field) => field.brief && field.describe)).toBe(true);
   expect(closing).toContain("AddRepository");
+  expect(named).toBe("code");
 });
