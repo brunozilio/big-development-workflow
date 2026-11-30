@@ -1,5 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, fail, isObject, optionalText, pick, setting, settingField, text, textAt, tokenAlternative, tokenField, unknownAction, useApiToken, words } from "sdk/connectors/index.ts";
-import { binding, options, projectOptions, tests } from "sdk/connectors/contracts.ts";
+import { binding, options, projectOptions } from "sdk/connectors/contracts.ts";
+import { tests } from "../../catalog.ts";
 import { items } from "sdk/connectors/mcp.ts";
 import { cases, createCase, createCycle, finishCycle, record } from "./cases.ts";
 import { type Api, idOf, lastPage, MOST_PAGES, PAGE } from "./api.ts";

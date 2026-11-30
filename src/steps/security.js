@@ -1,4 +1,5 @@
-import { step, markdown, findingList } from "sdk";
+import { step, markdown } from "sdk";
+import { findingList } from "../blocks.js";
 import { projectOf } from "sdk/bindings.js";
 import { defined, eachOf, effects, languageOf, object, waitOptions } from "sdk/steps/context.js";
 import { boundPullRequests, codeOptions } from "./context.js";

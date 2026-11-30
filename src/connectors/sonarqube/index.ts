@@ -23,7 +23,8 @@ import {
   tokenField,
   unknownAction,
 } from "sdk/connectors/index.ts";
-import { binding, namesOf, options, quality, suggestBy } from "sdk/connectors/contracts.ts";
+import { binding, namesOf, options, suggestBy } from "sdk/connectors/contracts.ts";
+import { quality } from "../../catalog.ts";
 import { signInWith } from "./login.ts";
 
 export const URL_SETTING = "url";

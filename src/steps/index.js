@@ -1,3 +1,4 @@
+export { trackerStatus } from "../statuses.js";
 export { default as plan } from "./plan.js";
 export { default as ticket } from "./ticket.js";
 export { default as cases } from "./cases.js";

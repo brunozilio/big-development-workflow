@@ -1,4 +1,5 @@
-import { step, issue, markdown, form, actions } from "sdk";
+import { step, markdown, form, actions } from "sdk";
+import { issue } from "../blocks.js";
 import { bindingOf } from "sdk/bindings.js";
 import { attempt, defined, effects, object, sourcesOf, unbound, waitOptions } from "sdk/steps/context.js";
 import { planOf } from "./context.js";

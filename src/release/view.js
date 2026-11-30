@@ -1,4 +1,4 @@
-import { stages, tasks } from "sdk";
+import { stages, tasks } from "../blocks.js";
 import { canCreateChange, canDecideChange, canPromote, canRollback, changeEnvs, current, tasksLocked, visible, accepting, grouping } from "./rules.js";
 import { shifted } from "./tasks.js";
 import { fill } from "./gates.js";

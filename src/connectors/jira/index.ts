@@ -17,7 +17,8 @@ import {
   unknownAction,
   words,
 } from "sdk/connectors/index.ts";
-import { binding, labelled, options, projectOptions, tracker } from "sdk/connectors/contracts.ts";
+import { binding, labelled, options, projectOptions } from "sdk/connectors/contracts.ts";
+import { tracker } from "../../catalog.ts";
 import { LABELS } from "../labels.ts";
 import { items } from "sdk/connectors/mcp.ts";
 import { NO_SITE, NO_SITES, NO_TENANT, apiOf, isService, projectOf, siteApi, siteUrl } from "./api.ts";

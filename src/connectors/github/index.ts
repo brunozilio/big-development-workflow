@@ -1,5 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, pick, words, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { bestMatch, binding, code, labelled, namesOf, options, pipelines } from "sdk/connectors/contracts.ts";
+import { bestMatch, binding, labelled, namesOf, options } from "sdk/connectors/contracts.ts";
+import { code, pipelines } from "../../catalog.ts";
 import { LABELS } from "../labels.ts";
 import { api, get } from "./api.ts";
 import * as reviews from "./code.ts";

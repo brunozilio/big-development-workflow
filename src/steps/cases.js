@@ -1,5 +1,6 @@
 import { projectOf } from "sdk/bindings.js";
-import { step, markdown, testCases } from "sdk";
+import { step, markdown } from "sdk";
+import { testCases } from "../blocks.js";
 import { agentOptions, attempt, defined, effects, inLanguage, languageOf, missingConnection, object, unbound, waitOptions } from "sdk/steps/context.js";
 import { issueOf, planOf } from "./context.js";
 

@@ -1,5 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, connect, fail, optionalText, pick, text, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { binding, bindingField, changes } from "sdk/connectors/contracts.ts";
+import { binding, bindingField } from "sdk/connectors/contracts.ts";
+import { changes } from "../../catalog.ts";
 import { TEXT, event } from "sdk/connectors/events.ts";
 
 export const KEY = "mock-changes";

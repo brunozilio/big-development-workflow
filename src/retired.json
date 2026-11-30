@@ -140,6 +140,7 @@
         "failedLogs",
         "findRun",
         "issueBrief",
+        "issueOf",
         "lanesOf",
         "linksIn",
         "localizeStory",
@@ -155,6 +156,36 @@
         "sourcePullRequests",
         "targetFields",
         "trackerOptions"
+      ]
+    },
+    {
+      "from": "sdk/index.js",
+      "to": "blocks.js",
+      "names": [
+        "issue",
+        "change",
+        "review",
+        "pipeline",
+        "merge",
+        "findingList",
+        "qualityReport",
+        "testCases",
+        "stages",
+        "tasks",
+        "transitionArgs"
+      ]
+    },
+    {
+      "from": "sdk/connectors/contracts.ts",
+      "to": "catalog.ts",
+      "names": [
+        "tracker",
+        "pipelines",
+        "changes",
+        "tests",
+        "security",
+        "securityStatus",
+        "quality"
       ]
     }
   ]

@@ -18,7 +18,8 @@ import {
   tokenField,
   unknownAction,
 } from "sdk/connectors/index.ts";
-import { binding, namesOf, options, projectOptions, security, securityStatus, suggestBy } from "sdk/connectors/contracts.ts";
+import { binding, namesOf, options, projectOptions, suggestBy } from "sdk/connectors/contracts.ts";
+import { security, securityStatus } from "../../catalog.ts";
 import { type Filter, chosen, filterOf } from "./findings.ts";
 import { type Keys, header, readKeys } from "./sign.ts";
 

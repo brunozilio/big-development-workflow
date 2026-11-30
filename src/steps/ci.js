@@ -1,4 +1,5 @@
-import { step, pipeline, markdown } from "sdk";
+import { step, markdown } from "sdk";
+import { pipeline } from "../blocks.js";
 
 const NONE = "none";
 import { eachOf, object } from "sdk/steps/context.js";

@@ -1,7 +1,11 @@
 import { bindingOf } from "sdk/bindings.js";
 import { attempt, defined, effects, gitOf, object, repositoriesOf, source, sourcesOf, tail, writableOf } from "sdk/steps/context.js";
 
-export { issueOf } from "sdk/steps/context.js";
+export function issueOf(ctx, opts) {
+  const named = object(opts.sources).issue;
+  const provided = named ? object(ctx.output(named)).issue : ctx.provided("issue");
+  return opts.issue ?? provided ?? ctx.item.issue ?? sourcesOf(ctx, "issue")[0]?.subject ?? null;
+}
 
 export const FINISHED = ["passed", "failed", "cancelled", "skipped"];
 export const SUCCEEDED = ["passed", "skipped"];
