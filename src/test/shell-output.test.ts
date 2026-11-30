@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import output from "../shell-output.json";
+import { output } from "../shell/output.ts";
 
 const filter = (name: string) => {
   const found = output.filters.find((entry) => entry.name === name);

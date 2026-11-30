@@ -31,7 +31,7 @@ Além do fluxo, a camada acrescenta ao big:
 
 - `tool-notes/Bash.md`, `tool-notes/Watch.md` e `prompt-notes/auto-mode.md`: o que a ferramenta de shell, o Watch e o revisor de ações sabem do GitHub e do Jira, somado por camada aos textos do big;
 - `safety/allowed-commands.json`: comandos e runners de desenvolvimento (cargo, bun, npm, gh, kubectl, aws, terraform, docker…), somados por camada à lista inicial do big, que traz só o shell básico e o git;
-- `shell-output.json`: o que esconder da saída de cargo, npm/bun/jest/vitest, pytest/pip e go test, os invólucros (`npx`, `uv run`, `python -m`…) e as variáveis que deixam essas ferramentas sem cor, somados por camada ao do big, que traz só o git;
+- `shell/output.ts`: o que esconder da saída de cargo, npm/bun/jest/vitest, pytest/pip e go test, os invólucros (`npx`, `uv run`, `python -m`…) e as variáveis que deixam essas ferramentas sem cor, somados por camada ao do big, que traz só o git;
 - `openers/vscode.ts`: abre arquivo e pastas no VS Code (`vscode://file`), com um `.code-workspace` ao lado do item quando são várias pastas;
 - `context/pointers/symbols.ts`: a cada prompt, aponta os arquivos e símbolos que casam com ele (`git grep` por definições);
 - `routines/starters/development.ts`: modelos de rotina (varredura de segurança semanal e pull requests do dia), oferecidos em Configurações → Rotinas quando o workflow deles existe.
