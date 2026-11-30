@@ -214,8 +214,7 @@ function projectsIn(api: Api, organization: string | undefined, wanted: string, 
       const key = textOf(component, ["key"]);
       const name = textOf(component, ["name"]);
       const hit = wanted === "" || named || `${key} ${name}`.toLowerCase().includes(wanted.toLowerCase());
-      const label = shown && organization ? `${organization} · ${key}` : key;
-      if (key !== "" && hit && !found.some((known) => known.value === key)) found.push({ value: key, label });
+      if (key !== "" && hit && !found.some((known) => known.value === key)) found.push({ value: key, label: name || key });
     }
     const total = Number(answered?.paging?.total);
     if (listed.length === 0 || (Number.isFinite(total) ? page * Number(PAGE) >= total : listed.length < Number(PAGE))) break;
@@ -226,7 +225,8 @@ function projects(api: Api, wanted: string) {
   const found: { value: string; label: string }[] = [];
   const organizations = organizationsOf(api);
   for (const organization of organizations) projectsIn(api, organization, wanted, found, organizations.length > 1);
-  return found;
+  const repeated = (label: string) => found.filter((option) => option.label === label).length > 1;
+  return found.map((option) => (repeated(option.label) ? { ...option, label: `${option.label} · ${option.value}` } : option));
 }
 
 export function gradeOf(rating: string | undefined): string {

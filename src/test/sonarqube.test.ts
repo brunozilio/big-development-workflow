@@ -173,7 +173,7 @@ test("the projects to bind are listed in the organization", async () => {
   });
   const found = await call(http, { organization: "acme" }, "quality.options", { query: "acme" });
   expect(found).toEqual([
-    { value: "acme_web", label: "acme_web" },
+    { value: "acme_web", label: "Web" },
     { value: "acme_api", label: "acme_api" },
   ]);
   const url = http.sent[0].url;
@@ -191,7 +191,7 @@ test("every page of projects is listed until the total", async () => {
     .once("GET", "/api/components/search", 200, page(["a", "b"]))
     .once("GET", "/api/components/search", 200, page(["c"]));
   const found = await call(http, { url: "https://sonar.acme.test" }, "quality.options", {});
-  expect(found.map((option: any) => option.label)).toEqual(["a", "b", "c"]);
+  expect(found.map((option: any) => option.label)).toEqual(["Name · a", "Name · b", "Name · c"]);
 });
 
 test("a token SonarQube refuses is an auth error and a valid one names the account", async () => {
@@ -214,8 +214,8 @@ test("SonarQube Cloud lists the projects of every organization the user belongs 
     .once("GET", "/api/components/search", 200, { components: [{ key: "beta_api", name: "api" }], paging: { total: 1 } });
   const found = await call(http, {}, "quality.options", {});
   expect(found).toEqual([
-    { value: "acme_web", label: "acme · acme_web" },
-    { value: "beta_api", label: "beta · beta_api" },
+    { value: "acme_web", label: "web" },
+    { value: "beta_api", label: "api" },
   ]);
   const sent = http.sent.map((request) => request.url);
   expect(sent[0]).toContain("/api/organizations/search?");
@@ -258,7 +258,7 @@ test("a wrong address names the path and the status", async () => {
 test("a self-hosted server lists projects and reports without an organization", async () => {
   const settings = { url: "https://sonar.acme.test/sonar", organization: "acme" };
   const listing = new FakeHttp().once("GET", "/api/components/search", 200, { components: [{ key: "web", name: "Web" }] });
-  expect(await call(listing, settings, "quality.options", {})).toEqual([{ value: "web", label: "web" }]);
+  expect(await call(listing, settings, "quality.options", {})).toEqual([{ value: "web", label: "Web" }]);
   const url = listing.sent[0].url;
   expect(url.startsWith("https://sonar.acme.test/sonar/api/components/search?")).toBe(true);
   expect(url).not.toContain("organization");
