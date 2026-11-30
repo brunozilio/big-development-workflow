@@ -77,6 +77,7 @@ async function resolveAddressed(ctx, opts, pr) {
 
 export default step({
   name: "review",
+  gate: true,
   label: "Review",
   icon: "sReview",
   requires: "code",

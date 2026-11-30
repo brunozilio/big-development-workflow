@@ -35,6 +35,7 @@ function failure(failed) {
 
 export default step({
   name: "ci",
+  gate: true,
   label: "CI",
   icon: "sCi",
   requires: "pipelines",

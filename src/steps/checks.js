@@ -3,6 +3,7 @@ import { NOTHING, checked, collect, e2e, groupsOf, own, repoChecks, verifier } f
 
 export default step({
   name: "checks",
+  gate: true,
   label: "Checks",
   icon: "sTest",
   doing: "Running checks",
