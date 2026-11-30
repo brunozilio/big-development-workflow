@@ -1,6 +1,6 @@
 import { step, actions, markdown } from "sdk";
 import { review as changes } from "../blocks.js";
-import { agentOptions, defined, effects, inLanguage, object, source, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, defined, effects, inLanguage, object, source, waitOptions } from "workflows/steps/context.js";
 import { codeOptions, planOf, pullRequestsOf } from "./context.js";
 
 const VERDICTS = ["approve", "request_changes", "comment"];

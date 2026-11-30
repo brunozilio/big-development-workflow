@@ -1,6 +1,6 @@
 import { step, markdown } from "sdk";
 import { qualityReport } from "../blocks.js";
-import { defined, eachOf, languageOf, object } from "sdk/steps/context.js";
+import { defined, eachOf, languageOf, object } from "workflows/steps/context.js";
 import { boundPullRequests } from "./context.js";
 
 const HOUR = 3600000;

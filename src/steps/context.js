@@ -1,5 +1,5 @@
 import { bindingOf } from "sdk/bindings.js";
-import { attempt, defined, effects, gitOf, object, repositoriesOf, source, sourcesOf, tail, writableOf } from "sdk/steps/context.js";
+import { attempt, defined, effects, gitOf, object, repositoriesOf, source, sourcesOf, tail, writableOf } from "workflows/steps/context.js";
 
 export function issueOf(ctx, opts) {
   const named = object(opts.sources).issue;

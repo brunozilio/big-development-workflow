@@ -1,6 +1,6 @@
 import { step } from "sdk";
 import { merge as merging } from "../blocks.js";
-import { eachOf, effects, gitOf, object, source, waitOptions } from "sdk/steps/context.js";
+import { eachOf, effects, gitOf, object, source, waitOptions } from "workflows/steps/context.js";
 import { codeOptions, pullRequestsOf, targetFields } from "./context.js";
 
 const METHODS = ["squash", "merge", "rebase"];

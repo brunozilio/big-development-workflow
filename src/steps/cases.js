@@ -1,7 +1,7 @@
 import { projectOf } from "sdk/bindings.js";
 import { step, markdown } from "sdk";
 import { testCases } from "../blocks.js";
-import { agentOptions, attempt, defined, effects, inLanguage, languageOf, missingConnection, object, unbound, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, attempt, defined, effects, inLanguage, languageOf, missingConnection, object, unbound, waitOptions } from "workflows/steps/context.js";
 import { issueOf, planOf } from "./context.js";
 
 const KINDS = { api: "API", ui: "UI" };

@@ -1,6 +1,6 @@
 import { step, actions, chat, form, markdown } from "sdk";
 import { pipeline } from "../blocks.js";
-import { inLanguage, agentOptions, defined, eachOf, effects, object, source, waitOptions } from "sdk/steps/context.js";
+import { inLanguage, agentOptions, defined, eachOf, effects, object, source, waitOptions } from "workflows/steps/context.js";
 import { FINISHED, SUCCEEDED, cloudFor, findRun, lanesOf, pipelineOptions, pullRequestsOf, repoOf, settle, targetFields } from "./context.js";
 
 const WAITING = [...FINISHED, "waiting"];

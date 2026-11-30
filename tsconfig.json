@@ -16,6 +16,12 @@
       ],
       "sdk/*": [
         "./node_modules/@brunozilio/sdk/content/sdk/*"
+      ],
+      "workflows/steps": [
+        "./node_modules/@brunozilio/sdk/content/workflows/steps/index.js"
+      ],
+      "workflows/steps/*": [
+        "./node_modules/@brunozilio/sdk/content/workflows/steps/*"
       ]
     },
     "rootDirs": [

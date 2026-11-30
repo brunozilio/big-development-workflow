@@ -1,7 +1,7 @@
 import { step, markdown } from "sdk";
 import { change } from "../blocks.js";
 import { pullRequest } from "../output.ts";
-import { defined, eachOf, effects, gitOf, object, source, summaryLine } from "sdk/steps/context.js";
+import { defined, eachOf, effects, gitOf, object, source, summaryLine } from "workflows/steps/context.js";
 import { branchOf, codeOptions, codeTargets, issueOf, planOf, repoOf, sourcePullRequestOf, targetFields } from "./context.js";
 
 function describe(summary, plan, issue, extra) {

@@ -1,6 +1,6 @@
 import { step, actions, chat, markdown } from "sdk";
 import { transitionArgs } from "../statuses.js";
-import { agentOptions, attempt, defined, effects, inLanguage, object, source, sourcesOf, waitOptions } from "sdk/steps/context.js";
+import { agentOptions, attempt, defined, effects, inLanguage, object, source, sourcesOf, waitOptions } from "workflows/steps/context.js";
 import { branchOf, cloudFor, issueOf, lanesOf, planOf, pullRequestsOf } from "./context.js";
 
 const NONE = "The delivered change needs no new infrastructure.";

@@ -1,6 +1,6 @@
 import { step, chat, markdown } from "sdk";
 import { transitionArgs } from "../statuses.js";
-import { agentOptions, attempt, defined, effects, feedbackText, inLanguage, object, source, summaryLine } from "sdk/steps/context.js";
+import { agentOptions, attempt, defined, effects, feedbackText, inLanguage, object, source, summaryLine } from "workflows/steps/context.js";
 import { branchOf, codeOptions, designNote, issueOf, picturesOf, planOf, pullRequestsOf, readDesigns, trackerOptions } from "./context.js";
 
 const IDLE = "Nothing to fix: the pull request has no pending review comments or reported failures.";

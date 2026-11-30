@@ -1,6 +1,6 @@
 import { projectOf } from "sdk/bindings.js";
 import { step, markdown } from "sdk";
-import { attempt, defined, effects, languageOf, object, repositoriesOf } from "sdk/steps/context.js";
+import { attempt, defined, effects, languageOf, object, repositoriesOf } from "workflows/steps/context.js";
 import { codeTargets, parsePlan, repoOf } from "./context.js";
 
 const MARK = "security-findings";
