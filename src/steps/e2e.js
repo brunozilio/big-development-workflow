@@ -7,17 +7,9 @@ const STATES = ["passed", "failed", "blocked", "not_run"];
 
 const BROKEN = ["failed", "blocked", "not_run"];
 
-function suiteOf(repository) {
-  const commands = (Array.isArray(repository.e2e) ? repository.e2e : []).map((line) => String(line ?? "").trim()).filter(Boolean);
-  const cwd = String(repository.e2eDirectory ?? "").trim() || undefined;
-  return defined({ repository: repository.id, name: repository.name, commands, cwd });
-}
-
 export function e2eGroups(ctx, opts) {
   const repositories = repositoriesOf(ctx);
   const commands = Array.isArray(opts.e2e) ? opts.e2e : [];
-  const declared = repositories.map(suiteOf).filter((group) => group.commands.length > 0);
-  if (declared.length > 0 && commands.length === 0) return declared;
   if (commands.length === 0) return [];
   if (repositories.length === 0) return [defined({ commands, cwd: opts.cwd })];
   return repositories.map((repository) => defined({ repository: repository.id, name: repository.name, commands, cwd: opts.cwd }));

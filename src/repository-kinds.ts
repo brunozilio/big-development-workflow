@@ -53,25 +53,10 @@ export function fields({ language }: { language?: string } = {}): Field[] {
       brief: "To verify",
       describe: "The commands that check a change in this repository (tests, lint).",
     },
-    {
-      key: "e2e",
-      type: "lines",
-      label: pick(language, "E2E tests", "Pruebas E2E", "Testes E2E"),
-      icon: "sTest",
-      brief: "End-to-end suite",
-      within: "e2eDirectory",
-      describe: "The commands that run the end-to-end suite (Cypress, Playwright...) that lives in this repository.",
-    },
-    {
-      key: "e2eDirectory",
-      type: "subfolder",
-      label: pick(language, "E2E folder", "Carpeta E2E", "Pasta do E2E"),
-      describe: "The folder of the end-to-end suite, relative to the repository root. Empty when it is the root.",
-    },
   ];
 }
 
 export const closing =
-  "When a repository has no command listed, discover from its files how it runs, is verified and runs its end-to-end suite. If you create a repository or service that is not in this list, or find out how one of them runs or is verified, record it with `AddRepository` before you finish.";
+  "When a repository has no command listed, discover from its files how it runs and is verified. If you create a repository or service that is not in this list, or find out how one of them runs or is verified, record it with `AddRepository` before you finish.";
 
 export const named = "code";

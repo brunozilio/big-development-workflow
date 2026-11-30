@@ -15,10 +15,7 @@ test("os campos de um repositório dizem tipo, rótulo e o que o agente lê de c
     ["remote", "remote"],
     ["run", "lines"],
     ["verify", "lines"],
-    ["e2e", "lines"],
-    ["e2eDirectory", "subfolder"],
   ]);
-  expect(declared.find((field) => field.key === "e2e")?.within).toBe("e2eDirectory");
   expect(declared.find((field) => field.key === "remote")?.suggests).toBe("code");
   expect(declared.filter((field) => field.type === "lines").every((field) => field.brief && field.describe)).toBe(true);
   expect(closing).toContain("AddRepository");

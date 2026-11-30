@@ -325,13 +325,14 @@ describe("test cases", () => {
     expect(shown[0].commands[0].files[0].id).toBe("a1");
   });
 
-  test("the e2e suite runs in the repository and folder that declare it", async () => {
+  test("the e2e suite is what the step declares, and commands kept in a repository never run", async () => {
     const fake = new Fake();
     const chosen = {
       ...item("T-1"),
       application: {
         id: "app",
         name: "Loja",
+        bindings: { tests: { connection: "z1", value: "QA" } },
         repositories: [
           { id: "web", directory: "/src/web", verify: [] },
           { id: "qa", directory: "/src/qa", e2e: ["npx cypress run"], e2eDirectory: "suites/web" },
@@ -348,11 +349,9 @@ describe("test cases", () => {
       return fake.reply(command);
     });
     expect(result.state).toBe("completed");
-    expect(told.every((text) => text.includes("qa/suites/web: `npx cypress run`"))).toBe(true);
-    const suites = ofKind(asked, "exec").filter((command) => command.args.command === "npx cypress run");
-    expect(suites).toHaveLength(1);
-    expect(suites[0].args.repository).toBe("qa");
-    expect(suites[0].args.cwd).toBe("suites/web");
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((text) => !text.includes("npx cypress run"))).toBe(true);
+    expect(ofKind(asked, "exec").some((command) => command.args.command === "npx cypress run")).toBe(false);
   });
 
   test("cases go to the test project chosen in the application", async () => {
