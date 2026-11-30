@@ -7,7 +7,6 @@ import { isoSeconds } from "./login.ts";
 
 export { signIn } from "./login.ts";
 export { sso } from "./sso.ts";
-export { holdsSecret, secret, secretEnvironment } from "./secret.ts";
 
 const PAGES = 20;
 
@@ -21,8 +20,6 @@ export const config: ConfigSchema = {
   sts_url: { required: true, default: "https://sts.{region}.amazonaws.com/", description: "The STS service, with {region}" },
   sso_scopes: { required: true, default: "sso:account:access", description: "The IAM Identity Center scopes, separated by spaces" },
   client_name: { required: true, default: "botocore-client-default", description: "The name the IAM Identity Center client registers with" },
-  task_credentials_url: { required: true, default: "http://169.254.170.2{path}", description: "The container credentials endpoint, with {path}" },
-  secrets_url: { required: true, default: "https://secretsmanager.{region}.amazonaws.com/", description: "The Secrets Manager service, with {region}" },
 };
 
 const regionOf = (ctx, creds: Creds) => setting(creds, "region") ?? ctx.config.region;
