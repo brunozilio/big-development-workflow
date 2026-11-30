@@ -1,6 +1,6 @@
 # big-development-workflow
 
-Agentes, workflows, steps do fluxo e connectors do fluxo de desenvolvimento. O conteúdo fica em `src/`: o `package.json` declara `"big": { "content": "src", "ignore": ["test"] }`, então `big link` carrega `src/` como a camada e deixa de fora `src/test/` (e sempre `node_modules`). Na raiz ficam só `package.json`, `bun.lock`, `tsconfig.json`, `README.md` e `.gitignore`.
+Agentes, workflows, steps do fluxo e connectors do fluxo de desenvolvimento. O conteúdo fica em `src/`: o `package.json` declara `"big": { "content": "src", "ignore": ["test"] }`, então `big sdk install` carrega `src/` como a camada e deixa de fora `src/test/` (e sempre `node_modules`). Na raiz ficam só `package.json`, `bun.lock`, `tsconfig.json`, `README.md` e `.gitignore`.
 
 - `steps/`: os steps do fluxo;
 - `release/`: o step `promotion` do pacote de release (portões por ambiente, mudanças, tarefas, cartão e a tela de estágios, membros e tarefas), que saiu do SDK do big; `arrival.js` diz quais entregas o pacote aceita (a base em que caíram e se caíram na faixa de onde o fluxo do repositório promove), e o workflow `package` declara isso em `groups.admits`, que o big consulta antes de abrir ou alimentar um pacote. Quem ainda importa `sdk/release/...` é redirecionado para cá pelo `retired.json`;
@@ -19,13 +19,15 @@ Agentes, workflows, steps do fluxo e connectors do fluxo de desenvolvimento. O c
 
 ## Usar no big
 
-    big link .
+    big sdk install .
+
+A pasta é lida direto do disco: editar vale na hora. De outra máquina, `big sdk install <url do repositório>`; na nuvem, `bigcloud sdk install`.
 
 ## Módulos de página
 
 Cada arquivo direto em `src/ui/` (`.tsx`, `.ts`, `.jsx`, `.js`) é um módulo de página: o big lista os das pastas ligadas em `GET /api/ui/modules`, compila o TSX (fábrica `React.createElement`) e serve o JavaScript em `GET /api/ui/modules/<link>/ui/<arquivo>`; a tela carrega cada um depois do login e chama (e espera) o `export default` com o host. O módulo só importa, em tempo de execução, os próprios arquivos ao lado dele dentro de `src/ui/` (caminho relativo com extensão, servidos pela mesma rota sem virar módulo listado); de pacote, só `import type`. Tudo o mais vem do host — `React`, `motion` (com `Reorder` e `useDragControls`), os componentes de `ui` (botões, formulários, markdown, `ChatView`, `BlockView`, comentários, logs…), `useItems`, `useStore`, `useTitle`, `useLanguage`, `useSend`, `useBlock` (item, etapa, versão e `send` da etapa aberta), `useLoad`, `useViewed`, `useProviderOf`, `useBoundLook`, `useNavigate`, `time` (`ago`, `now`), `items` (`DRAG_TYPE`, `membersOf`, `get`, `set`) e `api` (`items`, `createItem`, `input`, `step`, `groupingWorkflow` e `call`, que chama uma ação declarada da conexão e devolve a resposta do conector como veio; tudo passa pelo contrato da tela e tem mock) —, e ele registra `host.block(tipo, componente, { fills })` para um bloco que o núcleo não conhece (com `fills` o bloco ocupa a altura do painel), `host.board(hook)` para pôr ação, bandeja, itens escondidos, arrasto e linha própria na lista de itens, `host.planSection({ id, matches, nested, icon, label, view })` para dizer como se mostra uma seção do plano (história, critérios de aceite, subtarefas, arquivos, riscos… em `development/plan.tsx`; o núcleo só separa o plano em seções), e `host.screen({ id, icon, label, view })` para uma tela com rota `/screens/<id>`, botão no topo e entrada na paleta. Como os módulos da pasta compartilham o mesmo host, `development.tsx` guarda o host em `development/host.ts` e só então importa o resto. As classes de estilo são as que a tela do big já usa; o resto vai em `style`.
 
-Segurança: o módulo roda na origem do app, com os mesmos poderes da tela de quem está logado. O big só serve módulos de pastas que o usuário ligou com `big link`; ligue só pastas em que confia.
+Segurança: o módulo roda na origem do app, com os mesmos poderes da tela de quem está logado. O big só serve módulos de pastas que o usuário instalou com `big sdk install`; instale só pastas em que confia.
 
 Além do fluxo, a camada acrescenta ao big:
 
@@ -37,7 +39,7 @@ Além do fluxo, a camada acrescenta ao big:
 
 ## Testar
 
-    big sdk install node_modules/@brunozilio/sdk
+    big sdk package node_modules/@brunozilio/sdk
     bun test
 
 O harness em `src/test/` roda os connectors com um host falso (`FakeHttp`, crypto, encoding, clock, memory, mcp, oauth), no mesmo formato do host do big, e o plugin de language servers e a ferramenta LSP com `ctx.process`, `ctx.install`, `ctx.content` e `ctx.fs` falsos que imitam um language server em memória (`src/test/tool.ts`).
