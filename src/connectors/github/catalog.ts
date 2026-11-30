@@ -23,16 +23,41 @@ export function legacyKind(kind: string): string {
 
 const PULL = { pr: TEXT, repo: TEXT, number: NUMBER, head: TEXT, base: TEXT, title: MAYBE_TEXT };
 const PULL_REQUIRED = ["pr", "repo", "number", "head", "base"];
-const RUN = { run: TEXT, repo: TEXT, pipeline: MAYBE_TEXT, head: MAYBE_TEXT, sha: MAYBE_TEXT, state: TEXT, updated: MAYBE_TEXT };
+const RUN = { run: TEXT, repo: TEXT, pipeline: MAYBE_TEXT, head: MAYBE_TEXT, sha: MAYBE_TEXT, state: TEXT, attempt: NUMBER, updated: MAYBE_TEXT };
 
 const READ_RUN: Pick<Anchor, "same" | "version"> = {
   same: { "/subject": "/result/ref" },
-  version: { event: "/data/updated", read: "/result/updated" },
+  version: {
+    event: "/data/updated",
+    read: "/result/updated",
+    ties: [
+      { event: "/data/attempt", read: "/result/attempt" },
+      { event: "/data/state", read: "/result/state", order: [["queued", "running", "waiting"], ["passed", "failed", "cancelled", "skipped"]] },
+    ],
+  },
 };
 
 const AFTER_RUN: Anchor[] = [
   { action: "pipelines.run", ...READ_RUN },
   { action: "pipelines.runs", each: "/result", ...READ_RUN },
+];
+
+const READ_PULL: Pick<Anchor, "same" | "version"> = {
+  same: { "/subject": "/result/ref" },
+  version: {
+    event: "/at",
+    read: "/result/updated",
+    ties: [{ event: "/data/state", read: "/result/state", order: ["open", ["merged", "closed"]] }],
+  },
+};
+
+const AFTER_PULL: Anchor[] = [
+  { action: "code.pull_request", ...READ_PULL },
+  { action: "code.pull_requests", each: "/result", ...READ_PULL },
+];
+
+const AFTER_REVIEWS: Anchor[] = [
+  { action: "code.pull_request", same: READ_PULL.same, version: { event: "/at", read: "/result/updated" } },
 ];
 
 function pull(language: Language, name: string, label: [string, string, string]) {
@@ -44,6 +69,7 @@ function pull(language: Language, name: string, label: [string, string, string])
     properties: { ...PULL, state: TEXT },
     required: [...PULL_REQUIRED, "state"],
     filters: ["repo", "base", "head"],
+    after: AFTER_PULL,
   });
 }
 
@@ -69,6 +95,7 @@ export function events({ language }: { language: Language }) {
       properties: { ...PULL, verdict: TEXT, author: TEXT, body: TEXT },
       required: [...PULL_REQUIRED, "verdict"],
       filters: ["verdict", "repo", "base", "author"],
+      after: AFTER_REVIEWS,
     }),
     pull(language, MERGED, ["Pull request merged", "Pull request fusionado", "Pull request integrado"]),
     pull(language, CLOSED, ["Pull request closed", "Pull request cerrado", "Pull request fechado"]),

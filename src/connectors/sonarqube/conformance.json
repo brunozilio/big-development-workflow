@@ -42,7 +42,7 @@
       "action": "quality.options",
       "args": { "query": "acme" },
       "http": [{ "method": "GET", "url": "/api/components/search", "body": { "components": [{ "key": "acme_web", "name": "Web" }, { "key": "acme_api", "name": "acme_api" }] } }],
-      "expect": { "ok": [{ "value": "acme_web", "label": "acme_web" }, { "value": "acme_api", "label": "acme_api" }] }
+      "expect": { "ok": [{ "value": "acme_web", "label": "Web" }, { "value": "acme_api", "label": "acme_api" }] }
     },
     {
       "name": "lê todas as páginas de projetos até o total",
@@ -51,7 +51,7 @@
         { "method": "GET", "url": "/api/components/search?qualifiers=TRK&ps=500&p=1", "body": { "paging": { "pageIndex": 1, "pageSize": 500, "total": 1000 }, "components": [{ "key": "a", "name": "Name" }, { "key": "b", "name": "Name" }] } },
         { "method": "GET", "url": "/api/components/search?qualifiers=TRK&ps=500&p=2", "body": { "paging": { "pageIndex": 2, "pageSize": 500, "total": 1000 }, "components": [{ "key": "c", "name": "Name" }] } }
       ],
-      "expect": { "ok": [{ "label": "a" }, { "label": "b" }, { "label": "c" }] }
+      "expect": { "ok": [{ "label": "Name · a" }, { "label": "Name · b" }, { "label": "Name · c" }] }
     },
     {
       "name": "um token recusado é erro de autenticação",

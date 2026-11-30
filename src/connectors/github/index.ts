@@ -1,6 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, pick, words, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { bestMatch, binding, labelled, namesOf, options } from "sdk/connectors/contracts.ts";
-import { code, pipelines } from "../../catalog.ts";
+import { type Condition, bestMatch, binding, labelled, namesOf, options } from "sdk/connectors/contracts.ts";
+import { code, conditioned, pipelines } from "../../catalog.ts";
 import { LABELS } from "../labels.ts";
 import { api, get } from "./api.ts";
 import * as reviews from "./code.ts";
@@ -17,6 +17,10 @@ export const config: ConfigSchema = {
   api: { required: true, default: "https://api.github.com", description: "The REST API used when the connection names none" },
 };
 
+const CONDITIONS: Record<string, Condition> = {
+  "code.merge": { arg: "expected", from: { "code.pull_request": "/result/sha" }, atomic: true },
+};
+
 export function provider(_: unknown, ctx) {
   return {
     schema_version: 2,
@@ -31,7 +35,7 @@ export function provider(_: unknown, ctx) {
       scopes: words(ctx.config.scopes),
       dialect: "form",
     },
-    actions: labelled([...code(), ...pipelines(), options("code")], LABELS),
+    actions: labelled(conditioned([...code(), ...pipelines(), options("code")], CONDITIONS), LABELS),
   };
 }
 

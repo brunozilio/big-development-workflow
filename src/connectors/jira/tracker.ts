@@ -2,6 +2,7 @@ import {
   fail,
   flag,
   idempotencyLabel,
+  kindOf as kindOfError,
   listOf,
   optionalText,
   sameAscii,
@@ -13,6 +14,7 @@ import { adfToMarkdown } from "./adf.ts";
 import { type Api, browse, jqlKey, jqlText, projectOf, search as searchJql, tool } from "./api.ts";
 import { extra, kindOf } from "./metadata.ts";
 import { TRANSITIONS, foundList, idOf, read as readOperation } from "./operations.ts";
+import { overwritten } from "./overwritten.ts";
 import { projectPage, visibleProjects } from "./projects.ts";
 import { PHASES, phaseOf, schema } from "./schema.ts";
 
@@ -106,8 +108,10 @@ function comments(issue) {
   return found.map(commentOf);
 }
 
-export function read(api: Api, issue: string, fields: string[]) {
-  return tool(api, "getJiraIssue", { issueIdOrKey: jqlKey(issue), fields, view: "full", responseContentFormat: "markdown" });
+export function read(api: Api, issue: string, fields: string[], expand?: string) {
+  const args: Args = { issueIdOrKey: jqlKey(issue), fields, view: "full", responseContentFormat: "markdown" };
+  if (expand !== undefined) args.expand = expand;
+  return tool(api, "getJiraIssue", args);
 }
 
 function flagOf(fields, field: string) {
@@ -171,7 +175,9 @@ const landed = (answer) => LANDED.map((place) => textAt(answer, place)).find((na
 
 const HOPS = 6;
 
-export type Target = { status?: string; category?: string };
+export type Target = { status?: string; category?: string; expected?: string };
+
+export const CHANGELOG = "changelog";
 
 const named = (target: Target) => target.status ?? target.category ?? "";
 
@@ -208,27 +214,61 @@ function direct(known: any[], target: Target) {
   return known.find((step) => sameAscii(textAt(step, "/name"), target.status ?? ""));
 }
 
+export const moved = (key: string, expected: string, found: string): never =>
+  fail("conflict", `${key} is at ${found}, not ${expected}: it changed after it was read`);
+
+function moving(api: Api, key: string, step, from: string, expected: string | undefined) {
+  try {
+    return tool(api, "transitionJiraIssue", { issueIdOrKey: key, transitionId: idOf(step, "/id") });
+  } catch (error) {
+    if (expected !== undefined && kindOfError(error) === "permanent") settled(api, key, from);
+    throw error;
+  }
+}
+
+function settled(api: Api, key: string, from: string) {
+  const found = statusName(read(api, key, ["status"]));
+  if (!sameAscii(found, from)) moved(key, from, found);
+}
+
+function nextStep(api: Api, key: string, target: Target, phase: string | null, visited: string[], goal: () => string | null) {
+  const known = transitions(api, key);
+  const found = direct(known, target);
+  if (found !== undefined || known.length === 0) return found;
+  return towards(known, phase, goal(), visited, target.status !== undefined);
+}
+
+function landedAt(api: Api, key: string, status: string, target: Target, before, hops: string[]) {
+  if (target.expected === undefined) return { ref: key, status, changed: true };
+  const holds = hops.map((hop) => (value: string) => sameAscii(value, hop));
+  const replaced = overwritten(before, read(api, key, ["status"], CHANGELOG), { field: "status", holds, start: statusName(before) });
+  return { ref: key, status, changed: true, replaced };
+}
+
 export function transition(api: Api, issue: string, target: Target) {
   const key = jqlKey(issue);
   if (named(target) === "") fail("permanent", "a transition needs a status or a category");
-  const current = read(api, key, ["status"]);
+  const { expected } = target;
+  const current = read(api, key, ["status"], expected === undefined ? undefined : CHANGELOG);
   let now = statusName(current);
   let phase = phaseOf(current?.fields?.status);
   if (reached(now, phase, target)) return { ref: key, status: now, changed: false };
+  if (expected !== undefined && !sameAscii(now, expected)) moved(key, expected, now);
   const visited = [now.toLowerCase()];
+  const hops: string[] = [];
   let goal: string | null | undefined;
+  const goalNow = () => (goal = goal === undefined ? goalOf(api, key, target) : goal);
   for (let hop = 0; hop < HOPS; hop++) {
-    const known = transitions(api, key);
-    let found = direct(known, target);
-    if (found === undefined && known.length > 0) {
-      goal = goal === undefined ? goalOf(api, key, target) : goal;
-      found = towards(known, phase, goal, visited, target.status !== undefined);
+    const found = nextStep(api, key, target, phase, visited, goalNow);
+    if (found === undefined) {
+      if (expected !== undefined) settled(api, key, now);
+      fail("permanent", `${key} cannot go from ${now} to ${named(target)}`);
     }
-    if (found === undefined) fail("permanent", `${key} cannot go from ${now} to ${named(target)}`);
-    const answer = tool(api, "transitionJiraIssue", { issueIdOrKey: key, transitionId: idOf(found, "/id") });
+    const answer = moving(api, key, found, now, expected);
     now = landed(answer) || textAt(found, "/to/name") || named(target);
     phase = phaseOf(found?.to);
-    if (reached(now, phase, target) || direct([found], target) !== undefined) return { ref: key, status: now, changed: true };
+    hops.push(now);
+    if (reached(now, phase, target) || direct([found], target) !== undefined) return landedAt(api, key, now, target, current, hops);
     visited.push(now.toLowerCase());
   }
   return fail("permanent", `${key} did not reach ${named(target)} in ${HOPS} transitions`);

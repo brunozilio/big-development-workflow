@@ -59,8 +59,6 @@ export function siteApi(ctx, token: string, cloud: string, site = ""): Api {
   return { ctx, url: ctx.config.mcp_url, token, cloud, site: siteUrl(site), flagField: DEFAULT_FLAG_FIELD, rest: isService(token) };
 }
 
-export const restBase = (api: Api) => `${String(api.ctx.config.rest_gateway).replace(/\/+$/, "")}/${api.cloud}`;
-
 export function raw(api: Api, name: string, args: Record<string, unknown>) {
   if (api.rest) return restTool(api, name, args);
   return api.ctx.mcp.call({ url: api.url, token: api.token, tool: name, arguments: args });

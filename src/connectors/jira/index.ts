@@ -17,8 +17,8 @@ import {
   unknownAction,
   words,
 } from "sdk/connectors/index.ts";
-import { binding, labelled, options, projectOptions } from "sdk/connectors/contracts.ts";
-import { tracker } from "../../catalog.ts";
+import { type Condition, binding, labelled, options, projectOptions } from "sdk/connectors/contracts.ts";
+import { conditioned, tracker } from "../../catalog.ts";
 import { LABELS } from "../labels.ts";
 import { items } from "sdk/connectors/mcp.ts";
 import { NO_SITE, NO_SITES, NO_TENANT, apiOf, isService, projectOf, siteApi, siteUrl } from "./api.ts";
@@ -45,6 +45,11 @@ export const config: ConfigSchema = {
   },
 };
 
+const CONDITIONS: Record<string, Condition> = {
+  "tracker.transition": { arg: "expected", from: { "tracker.issue": "/result/status" }, replaced: "/result/replaced" },
+  "tracker.update_issue": { arg: "expected", from: { "tracker.issue": "/result/updated" }, replaced: "/result/replaced" },
+};
+
 export function provider() {
   return {
     schema_version: 2,
@@ -52,7 +57,7 @@ export function provider() {
     logo: "logo.svg",
     capabilities: ["tracker"],
     auth: { kind: "loopback" },
-    actions: labelled([...tracker(), options("tracker")], LABELS),
+    actions: labelled(conditioned([...tracker(), options("tracker")], CONDITIONS), LABELS),
     chooses: ["cloud_id"],
   };
 }
@@ -131,7 +136,7 @@ export function call({ action, args, creds, idempotencyKey }: Input, ctx) {
     case "tracker.fields":
       return fields(api, args);
     case "tracker.transition":
-      return transition(api, text(args, "issue"), { status: optionalText(args, "status"), category: optionalText(args, "category") });
+      return transition(api, text(args, "issue"), { status: optionalText(args, "status"), category: optionalText(args, "category"), expected: optionalText(args, "expected") });
     case "tracker.schema":
       return schema(api, projectOf(api, args));
     case "tracker.set_impediment":

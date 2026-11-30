@@ -1,10 +1,14 @@
 import { type Language, pick } from "sdk/connectors/index.ts";
-import { FLAG, MAYBE_TEXT, TEXT, event } from "sdk/connectors/events.ts";
+import { type Anchor, FLAG, MAYBE_TEXT, TEXT, event } from "sdk/connectors/events.ts";
 
 export const CREATED = "jira.issue.created";
 export const COMMENTED = "jira.comment.added";
 export const MOVED = "jira.status.changed";
 export const FLAGGED = "jira.impediment.changed";
+
+const AFTER_ISSUE: Anchor[] = [
+  { action: "tracker.issue", same: { "/subject": "/result/ref" }, version: { event: "/at", read: "/result/updated" } },
+];
 
 export function events({ language }: { language: Language }) {
   return [
@@ -24,6 +28,7 @@ export function events({ language }: { language: Language }) {
       aliases: ["tracker.comment.added"],
       properties: { id: TEXT, author: {}, body: TEXT, at: TEXT },
       required: ["id", "body"],
+      after: AFTER_ISSUE,
     }),
     event(MOVED, {
       label: pick(language, "Status changed", "Estado cambiado", "Status alterado"),
@@ -33,6 +38,7 @@ export function events({ language }: { language: Language }) {
       properties: { from: MAYBE_TEXT, to: MAYBE_TEXT, author: TEXT },
       required: ["from", "to"],
       filters: ["from", "to"],
+      after: AFTER_ISSUE,
     }),
     event(FLAGGED, {
       label: pick(language, "Impediment changed", "Impedimento cambiado", "Impedimento alterado"),
@@ -42,6 +48,7 @@ export function events({ language }: { language: Language }) {
       properties: { from: FLAG, to: FLAG, author: TEXT },
       required: ["from", "to"],
       filters: ["to"],
+      after: AFTER_ISSUE,
     }),
   ];
 }

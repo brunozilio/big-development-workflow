@@ -51,11 +51,38 @@ test("a run event comes after the reads that show the run and carries what tells
   const [finished] = (await loaded.invoke("poll", { creds: creds(), cursor, watch: [] })).events;
   const [read] = await loaded.call("pipelines.runs", {});
   expect([finished.subject, finished.data.updated]).toEqual([read.ref, "2024-01-02T03:00:00Z"]);
+  expect([finished.data.attempt, read.attempt, finished.data.state, read.state]).toEqual([2, 2, "passed", "running"]);
   expect(read.updated).toBe("2024-01-02T02:00:00Z");
-  const specs = loaded.module.events({ language: "en" }).filter((spec: any) => spec.after);
+  const specs = loaded.module.events({ language: "en" }).filter((spec: any) => spec.capability === "pipelines");
   expect(specs.map((spec: any) => spec.name)).toEqual(["github.run.finished", "github.deployment.waiting"]);
   for (const spec of specs) {
     expect(spec.after.map((anchor: any) => [anchor.action, anchor.each])).toEqual([["pipelines.run", undefined], ["pipelines.runs", "/result"]]);
     expect(spec.after[0].same).toEqual({ "/subject": "/result/ref" });
+    expect(spec.after[0].version.ties.map((tie: any) => tie.event)).toEqual(["/data/attempt", "/data/state"]);
   }
+});
+
+test("what changed in the second the cursor stopped at is told once, in the next poll", async () => {
+  const run = (id: number) => ({ id, run_attempt: 1, status: "completed", conclusion: "success", updated_at: "2024-01-02T03:00:00Z" });
+  const polled = async (cursor: string, runs: unknown[]) => {
+    const http = new FakeHttp().once("GET", "/pulls?state=all", 304, "").once("GET", "/actions/runs?per_page=50", 200, { workflow_runs: runs });
+    return (await github(http)).invoke("poll", { creds: creds(), cursor, watch: [] });
+  };
+  const subjects = (batch: any) => batch.events.map((event: any) => event.subject);
+  const first = await polled(JSON.stringify({ since: "2024-01-02T00:00:00Z", etags: {}, told: [] }), [run(5)]);
+  expect(subjects(first)).toEqual(["acme/app/runs/5"]);
+  const second = await polled(first.cursor, [run(5), run(6)]);
+  expect(subjects(second)).toEqual(["acme/app/runs/6"]);
+  expect(subjects(await polled(second.cursor, [run(5), run(6)]))).toEqual([]);
+  const before = JSON.stringify({ since: "2024-01-02T03:00:00Z", etags: {} });
+  const old = await polled(before, [run(5)]);
+  expect([subjects(old), JSON.parse(old.cursor).told]).toEqual([[], undefined]);
+});
+
+test("a pull request event comes after the reads that show the pull request, by its time and state", async () => {
+  const specs = (await github()).module.events({ language: "en" }).filter((spec: any) => spec.capability === "code");
+  for (const spec of specs) {
+    expect(spec.after[0]).toMatchObject({ action: "code.pull_request", same: { "/subject": "/result/ref" }, version: { event: "/at", read: "/result/updated" } });
+  }
+  expect(specs.map((spec: any) => spec.after.length)).toEqual([1, 2, 2, 2]);
 });

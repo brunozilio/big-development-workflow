@@ -269,3 +269,11 @@ test("refs name the repository and fall back to the connection's repository", as
   expect((await call(http, "code.pull_request", { pr: 7 }, "")).repo).toBe("acme/app");
   await failure(call(http, "pipelines.run", { run: "o/r/runs/x" }, ""));
 });
+
+test("a merge that expects another head is refused by GitHub and nothing is deleted", async () => {
+  const http = new FakeHttp().once("GET", "/pulls/7", 200, pull("open", null)).once("PUT", "/pulls/7/merge", 409, { message: "Head branch was modified" });
+  const refused = await failure(call(http, "code.merge", { pr: "acme/app#7", expected: "seen" }));
+  expect(refused.kind).toBe("conflict");
+  expect(JSON.parse(http.sentTo("PUT", "/merge")[0].body ?? "null").sha).toBe("seen");
+  expect(http.sentTo("DELETE", "/git/refs")).toHaveLength(0);
+});

@@ -1,4 +1,4 @@
-import { type Action, type Fields, type Profile, type Reference, type Schema, alters, code as gitHosting, declaring, list, listOf, looks, object, options, referencing } from "sdk/connectors/contracts.ts";
+import { type Action, type Condition, type Fields, type Profile, type Reference, type Schema, alters, code as gitHosting, declaring, list, listOf, looks, object, options, referencing } from "sdk/connectors/contracts.ts";
 
 const PROFILES: Record<string, Profile> = {
   "tracker.create_issue": alters("low", "compensate"),
@@ -90,6 +90,9 @@ const DESCRIPTIONS: Record<string, string> = {
 
 const { read, write } = declaring(PROFILES, DESCRIPTIONS);
 
+export const conditioned = (actions: Action[], conditions: Record<string, Condition>): Action[] =>
+  actions.map((action) => (conditions[action.name] ? { ...action, condition: conditions[action.name] } : action));
+
 const issueOutput = () =>
   object(
     [["ref", "string"], ["title", "string"], ["status", "string"], ["url", "string"]],
@@ -103,11 +106,17 @@ const issueOutput = () =>
       ["subtasks", "array"],
       ["attachments", "array"],
       ["comments", "array"],
+      ["updated", "string"],
     ],
   );
 
 const issueSummary = () =>
   object([["ref", "string"], ["status", "string"]], [["id", "string"], ["title", "string"], ["url", "string"], ["changed", "boolean"]]);
+
+const issueWritten = (): Schema => {
+  const written = issueSummary();
+  return { ...written, properties: { ...(written.properties as object), replaced: { type: ["object", "null"] } } };
+};
 
 const projectList = () => listOf(object([["id", "string"], ["key", "string"], ["name", "string"]], [["avatar", "string"]]));
 
@@ -142,7 +151,7 @@ export function tracker(): Action[] {
       "lookup",
     ),
     read("tracker.statuses", object([], [["project", "string"]]), list()),
-    write("tracker.transition", object([["issue", "string"]], [["status", "string"], ["category", "string"]]), issueSummary(), "lookup"),
+    write("tracker.transition", object([["issue", "string"]], [["status", "string"], ["category", "string"], ["expected", "string"]]), issueWritten(), "lookup"),
     read("tracker.schema", object([], [["project", "string"]]), trackerSchema()),
     write(
       "tracker.set_impediment",
@@ -155,8 +164,8 @@ export function tracker(): Action[] {
     read("tracker.fields", object([], [["project", "string"], ["type", "string"]]), fieldList()),
     write(
       "tracker.update_issue",
-      object([["issue", "string"]], [["title", "string"], ["description", "string"], ["fields", "object"]]),
-      issueSummary(),
+      object([["issue", "string"]], [["title", "string"], ["description", "string"], ["fields", "object"], ["expected", "string"]]),
+      issueWritten(),
       "native",
     ),
     write(
@@ -181,7 +190,7 @@ const pullOutput = () =>
       ["base", "string"],
       ["title", "string"],
     ],
-    [["body", "string"], ["created", "boolean"], ["checks", "array"], ["reviews", "array"], ["merged", "boolean"]],
+    [["body", "string"], ["created", "boolean"], ["checks", "array"], ["reviews", "array"], ["merged", "boolean"], ["sha", "string"], ["updated", "string"]],
   );
 
 const pullRef = () => object([["pr", "string"]]);
@@ -190,7 +199,7 @@ const pullReference: Reference = { kind: "pull_request", subject: "/result/ref",
 
 export function pipelines(): Action[] {
   const runRef = object([["run", "string"]]);
-  const runOutput = object([["ref", "string"], ["state", "string"]], [["pipeline", "string"], ["head", "string"], ["url", "string"], ["updated", "string"], ["jobs", "array"]]);
+  const runOutput = object([["ref", "string"], ["state", "string"]], [["pipeline", "string"], ["head", "string"], ["url", "string"], ["updated", "string"], ["attempt", "integer"], ["jobs", "array"]]);
   const runs = object([], [["ref", "string"], ["repo", "string"], ["pipeline", "string"], ["limit", "integer"], ["status", "string"]]);
   const review = object([["run", "string"], ["decision", "string"]], [["deployments", "array"], ["comment", "string"]]);
   return [
@@ -218,7 +227,7 @@ export function changes(): Action[] {
   const changeRef = object([["change", "string"]]);
   return [
     write("changes.create", object([["title", "string"], ["environment", "string"], ["start", "string"], ["end", "string"]], fields), output, "lookup"),
-    write("changes.update", object([["change", "string"]], [["title", "string"], ["start", "string"], ["end", "string"], ...fields]), output, "native"),
+    write("changes.update", object([["change", "string"]], [["title", "string"], ["start", "string"], ["end", "string"], ["expected", "integer"], ...fields]), output, "native"),
     read("changes.get", changeRef, output),
     write("changes.cancel", changeRef, output, "native"),
     options("changes"),
@@ -316,7 +325,7 @@ export function quality(): Action[] {
 export function code(): Action[] {
   const open = object([["head", "string"], ["title", "string"]], [["repo", "string"], ["base", "string"], ["body", "string"], ["draft", "boolean"]]);
   const review = object([["pr", "string"], ["verdict", "string"]], [["body", "string"], ["lines", "array"], ["agent", "string"]]);
-  const merge = object([["pr", "string"]], [["method", "string"], ["delete_branch", "boolean"]]);
+  const merge = object([["pr", "string"]], [["method", "string"], ["delete_branch", "boolean"], ["expected", "string"]]);
   return [
     ...gitHosting(),
     referencing(write("code.open_pull_request", open, pullOutput(), "lookup"), pullReference),

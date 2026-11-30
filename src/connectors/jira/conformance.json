@@ -521,6 +521,164 @@
       ]
     },
     {
+      "name": "a status that changed after it was read is a conflict",
+      "action": "tracker.transition",
+      "args": {
+        "issue": "BIG-1",
+        "status": "Feito",
+        "expected": "A fazer"
+      },
+      "creds": {
+        "token": "at-a stat",
+        "settings": {
+          "cloud_id": "cloud1",
+          "site_url": "https://acme.atlassian.net/",
+          "project": "BIG"
+        }
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {}
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "status": 202
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"key\": \"BIG-1\", \"fields\": {\"status\": {\"name\": \"Bloqueado\"}}, \"changelog\": {\"histories\": []}}"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "error": "conflict"
+      }
+    },
+    {
+      "name": "says what someone changed during the transition",
+      "action": "tracker.transition",
+      "args": {
+        "issue": "BIG-1",
+        "status": "Feito",
+        "expected": "A fazer"
+      },
+      "creds": {
+        "token": "at-says w",
+        "settings": {
+          "cloud_id": "cloud1",
+          "site_url": "https://acme.atlassian.net/",
+          "project": "BIG"
+        }
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {}
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "status": 202
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"key\": \"BIG-1\", \"fields\": {\"status\": {\"name\": \"A fazer\"}}, \"changelog\": {\"histories\": []}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"transitions\": [{\"id\": \"31\", \"to\": {\"name\": \"Feito\"}}]}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"key\": \"BIG-1\", \"status\": {\"name\": \"Feito\"}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/v2/mcp",
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"key\": \"BIG-1\", \"fields\": {\"status\": {\"name\": \"Feito\"}}, \"changelog\": {\"histories\": [{\"id\": \"2\", \"created\": \"2024-01-02T03:00:02.000+0000\", \"author\": {\"displayName\": \"Ana\"}, \"items\": [{\"field\": \"status\", \"fromString\": \"A fazer\", \"toString\": \"Bloqueado\"}]}, {\"id\": \"3\", \"created\": \"2024-01-02T03:00:03.000+0000\", \"author\": {\"displayName\": \"Ana\"}, \"items\": [{\"field\": \"status\", \"fromString\": \"Bloqueado\", \"toString\": \"Feito\"}]}]}}"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "ok": {
+          "status": "Feito",
+          "replaced": {
+            "to": "Bloqueado",
+            "author": "Ana"
+          }
+        }
+      }
+    },
+    {
       "name": "a status no transition reaches is refused",
       "action": "tracker.transition",
       "args": {

@@ -1,6 +1,6 @@
-import { type ConfigSchema, type Creds, type Language, connect, fail, optionalText, pick, text, tokenField, unknownAction } from "sdk/connectors/index.ts";
-import { binding, bindingField } from "sdk/connectors/contracts.ts";
-import { changes } from "../../catalog.ts";
+import { type ConfigSchema, type Creds, type Language, connect, fail, optionalNumber, optionalText, pick, text, tokenField, unknownAction } from "sdk/connectors/index.ts";
+import { type Condition, binding, bindingField } from "sdk/connectors/contracts.ts";
+import { changes, conditioned } from "../../catalog.ts";
 import { type Anchor, TEXT, event } from "sdk/connectors/events.ts";
 
 export const KEY = "mock-changes";
@@ -108,6 +108,8 @@ function update(ledger: Ledger, args: Record<string, unknown>, pace: Pace, now: 
   const reference = text(args, "change");
   const change = entry(ledger, reference);
   if (change.cancelled) fail("permanent", `the change ${reference} was cancelled`);
+  const expected = optionalNumber(args, "expected");
+  if (expected !== undefined && expected !== change.revision) fail("conflict", `the change ${reference} is at revision ${change.revision}, not ${expected}`);
   moment(args, "start", false);
   moment(args, "end", false);
   for (const name of UPDATABLE) {
@@ -184,6 +186,10 @@ const nameField = (language: Language) =>
     false,
   );
 
+const CONDITIONS: Record<string, Condition> = {
+  "changes.update": { arg: "expected", from: { "changes.get": "/result/revision", "changes.create": "/result/revision", "changes.update": "/result/revision" }, atomic: true },
+};
+
 export function provider() {
   return {
     schema_version: 2,
@@ -192,7 +198,7 @@ export function provider() {
     logo: "logo.svg",
     capabilities: ["changes"],
     auth: { kind: "token", fields: [nameField("pt-BR")], form: "bearer" },
-    actions: changes(),
+    actions: conditioned(changes(), CONDITIONS),
   };
 }
 
@@ -241,7 +247,11 @@ export function accounts({ creds }: { creds: Creds }) {
 const AFTER: Anchor[] = ["changes.create", "changes.update", "changes.get"].map((action) => ({
   action,
   same: { "/subject": "/result/ref" },
-  version: { event: "/data/updated", read: "/result/updated" },
+  version: {
+    event: "/data/updated",
+    read: "/result/updated",
+    ties: [{ event: "/data/status", read: "/result/status", order: [AWAITING, EXECUTING, DONE, CANCELLED] }],
+  },
 }));
 
 export function events({ language }: { language: Language }) {

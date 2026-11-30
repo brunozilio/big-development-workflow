@@ -216,7 +216,7 @@ export function merge(api: Api, args: Args) {
     return { merged: true, already: true, sha: pull?.merge_commit_sha ?? null, deleted };
   }
   if (pull?.state === "closed") return fail("permanent", `${repo}#${number} was closed without merging`);
-  const done = send(api, "PUT", `/repos/${repo}/pulls/${number}/merge`, { merge_method: method, sha: textOf(pull, ["head", "sha"]) });
+  const done = send(api, "PUT", `/repos/${repo}/pulls/${number}/merge`, { merge_method: method, sha: optionalText(args, "expected") ?? textOf(pull, ["head", "sha"]) });
   const merged = typeof done?.merged === "boolean" ? done.merged : true;
   const deleted = merged && remove && deleteHead(api, repo, pull);
   return { merged, already: false, sha: done?.sha ?? null, deleted };

@@ -1,5 +1,6 @@
 import { ActionError, authorized, checked, json, listOf, send, text } from "sdk/connectors/index.ts";
-import { type Api, jqlKey, restBase } from "./api.ts";
+import { type Api, jqlKey } from "./api.ts";
+import { restBase } from "./rest.ts";
 import { issue } from "./tracker.ts";
 
 const NO_UPLOAD =

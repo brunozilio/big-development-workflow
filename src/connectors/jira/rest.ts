@@ -1,6 +1,5 @@
 import { ActionError, type Response, classify, fail, isObject, json, send } from "sdk/connectors/index.ts";
 import type { Api } from "./api.ts";
-import { restBase } from "./api.ts";
 import { markdownToAdf, richText } from "./markdown.ts";
 
 type Args = Record<string, any>;
@@ -9,6 +8,8 @@ type Route = (api: Api, args: Args) => unknown;
 
 const DENIED =
   "Jira refused the service account. Check the email and the API token, that the token has not expired and has the scopes read:jira-work and write:jira-work, and that the account can access the space.";
+
+export const restBase = (api: Api) => `${String(api.ctx.config.rest_gateway).replace(/\/+$/, "")}/${api.cloud}`;
 
 const part = (value: unknown) => encodeURIComponent(String(value ?? ""));
 

@@ -1,10 +1,24 @@
-import { isObject, missing, optionalText, text, textAt } from "sdk/connectors/index.ts";
+import type { Replaced } from "sdk/connectors/contracts.ts";
+import { isObject, missing, optionalText, text, textAt, timestampOf } from "sdk/connectors/index.ts";
 import { type Api, jqlKey, tool } from "./api.ts";
-import { read, summary } from "./tracker.ts";
+import { overwritten } from "./overwritten.ts";
+import { CHANGELOG, moved, read, summary } from "./tracker.ts";
 
 const DEFAULT_LINK = "Relates";
 
 type Args = Record<string, any>;
+
+function unchanged(api: Api, issue: string, expected: string) {
+  const found = read(api, issue, ["updated"], CHANGELOG);
+  const updated = textAt(found, "/fields/updated");
+  return timestampOf(updated) === timestampOf(expected) ? found : moved(issue, expected, updated);
+}
+
+function replacedIn(before, after, fields: Args): Replaced | null {
+  const texts = Object.entries(fields).filter(([, value]) => typeof value === "string");
+  const lost = texts.map(([field, sent]) => overwritten(before, after, { field, holds: [(value) => value.trim() === sent.trim()] }));
+  return lost.find((found) => found !== null) ?? null;
+}
 
 export function updateIssue(api: Api, args: Args) {
   const issue = jqlKey(text(args, "issue"));
@@ -13,8 +27,11 @@ export function updateIssue(api: Api, args: Args) {
   if (title !== undefined) fields.summary = title;
   if (typeof args.description === "string") fields.description = args.description;
   if (Object.keys(fields).length === 0) missing("fields");
+  const expected = optionalText(args, "expected");
+  const before = expected === undefined ? undefined : unchanged(api, issue, expected);
   const answer = tool(api, "editJiraIssue", { issueIdOrKey: issue, fields, contentFormat: "markdown" });
-  return { ...summary(api, answer), ref: issue, changed: true };
+  const done = { ...summary(api, answer), ref: issue, changed: true };
+  return before === undefined ? done : { ...done, replaced: replacedIn(before, read(api, issue, ["updated"], CHANGELOG), fields) };
 }
 
 function linked(links, other: string): boolean {

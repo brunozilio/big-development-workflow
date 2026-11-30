@@ -137,7 +137,8 @@ test("a status turn is newer than the read before it and not newer than the read
   const [spec] = (await loaded()).module.events({ language: "en" });
   expect(spec.after.map((anchor: any) => anchor.action)).toEqual(["changes.create", "changes.update", "changes.get"]);
   for (const anchor of spec.after) {
-    expect([anchor.same, anchor.version]).toEqual([{ "/subject": "/result/ref" }, { event: "/data/updated", read: "/result/updated" }]);
+    expect(anchor.same).toEqual({ "/subject": "/result/ref" });
+    expect(anchor.version).toEqual({ event: "/data/updated", read: "/result/updated", ties: [{ event: "/data/status", read: "/result/status", order: [AWAITING, EXECUTING, DONE, CANCELLED] }] });
   }
 });
 
@@ -163,4 +164,16 @@ test("a change made through the provider is kept between calls and polled as eve
   const later = await mock.invoke("poll", { cursor: first.cursor });
   expect(later.events.map((event: any) => [event.subject, event.data.status])).toEqual([[made.ref, EXECUTING]]);
   expect((await mock.accounts(creds(" ")))[0].label).toBe("mock-changes");
+});
+
+test("an update that expects another revision is refused and changes nothing", async () => {
+  const mock = await Mock.made();
+  const made = await mock.run("changes.create", args(), "k1", 100);
+  const first = await mock.run("changes.update", { change: made.ref, title: "Dela", expected: made.revision }, "", 101);
+  expect([made.revision, first.revision]).toEqual([0, 1]);
+  const refused = await failure(mock.run("changes.update", { change: made.ref, title: "Minha", expected: made.revision }, "", 102));
+  expect(refused.kind).toBe("conflict");
+  expect((await mock.run("changes.get", { change: made.ref }, "", 103)).title).toBe("Dela");
+  const [update] = (await loaded()).module.provider().actions.filter((action: any) => action.name === "changes.update");
+  expect(update.condition).toMatchObject({ arg: "expected", atomic: true, from: { "changes.get": "/result/revision" } });
 });
