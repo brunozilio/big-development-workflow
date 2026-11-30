@@ -25,6 +25,7 @@ Segurança: o módulo roda na origem do app, com os mesmos poderes da tela de qu
 
 Além do fluxo, a camada acrescenta ao big:
 
+- `tool-notes/Bash.md` e `prompt-notes/auto-mode.md`: o que a ferramenta de shell e o revisor de ações sabem do GitHub, somado por camada aos textos do big;
 - `safety/allowed-commands.json`: comandos e runners de desenvolvimento (cargo, bun, npm, gh, kubectl, aws, terraform, docker…), somados por camada à lista inicial do big, que traz só o shell básico e o git;
 - `openers/vscode.ts`: abre arquivo e pastas no VS Code (`vscode://file`), com um `.code-workspace` ao lado do item quando são várias pastas;
 - `context/pointers/symbols.ts`: a cada prompt, aponta os arquivos e símbolos que casam com ele (`git grep` por definições).
