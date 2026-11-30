@@ -1,5 +1,5 @@
 import { type Language, pick } from "sdk/connectors/index.ts";
-import { MAYBE_TEXT, NUMBER, TEXT, event } from "sdk/connectors/events.ts";
+import { type Anchor, MAYBE_TEXT, NUMBER, TEXT, event } from "sdk/connectors/events.ts";
 
 export const REVIEWED = "github.review.submitted";
 export const MERGED = "github.pr.merged";
@@ -23,7 +23,17 @@ export function legacyKind(kind: string): string {
 
 const PULL = { pr: TEXT, repo: TEXT, number: NUMBER, head: TEXT, base: TEXT, title: MAYBE_TEXT };
 const PULL_REQUIRED = ["pr", "repo", "number", "head", "base"];
-const RUN = { run: TEXT, repo: TEXT, pipeline: MAYBE_TEXT, head: MAYBE_TEXT, sha: MAYBE_TEXT, state: TEXT };
+const RUN = { run: TEXT, repo: TEXT, pipeline: MAYBE_TEXT, head: MAYBE_TEXT, sha: MAYBE_TEXT, state: TEXT, updated: MAYBE_TEXT };
+
+const READ_RUN: Pick<Anchor, "same" | "version"> = {
+  same: { "/subject": "/result/ref" },
+  version: { event: "/data/updated", read: "/result/updated" },
+};
+
+const AFTER_RUN: Anchor[] = [
+  { action: "pipelines.run", ...READ_RUN },
+  { action: "pipelines.runs", each: "/result", ...READ_RUN },
+];
 
 function pull(language: Language, name: string, label: [string, string, string]) {
   return event(name, {
@@ -45,6 +55,7 @@ function run(language: Language, name: string, label: [string, string, string]) 
     properties: RUN,
     required: ["run", "repo", "state"],
     filters: ["repo", "pipeline", "head", "state"],
+    after: AFTER_RUN,
   });
 }
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "creds": { "token": "Squad XPTO", "settings": {} },
   "events": {
-    "mock-changes.status.changed": { "ref": "mock-1764200000-1", "status": "executing" }
+    "mock-changes.status.changed": { "ref": "mock-1764200000-1", "status": "executing", "updated": "2026-11-26T22:00:30.000Z" }
   },
   "cases": [
     {

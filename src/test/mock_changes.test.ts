@@ -127,6 +127,20 @@ test("every status turn between two polls becomes one event", async () => {
   expect(mock.events(200, 300)).toEqual([]);
 });
 
+test("a status turn is newer than the read before it and not newer than the read that shows it", async () => {
+  const mock = await Mock.made();
+  const made = await mock.run("changes.create", args(), "k1", 100);
+  const [turn] = mock.events(100, 115);
+  const shown = await mock.run("changes.get", { change: made.ref }, "", 115);
+  expect(turn.data.updated > made.updated).toBe(true);
+  expect(turn.data.updated).toBe(shown.updated);
+  const [spec] = (await loaded()).module.events({ language: "en" });
+  expect(spec.after.map((anchor: any) => anchor.action)).toEqual(["changes.create", "changes.update", "changes.get"]);
+  for (const anchor of spec.after) {
+    expect([anchor.same, anchor.version]).toEqual([{ "/subject": "/result/ref" }, { event: "/data/updated", read: "/result/updated" }]);
+  }
+});
+
 test("the simulated system connects with any name", async () => {
   const provider = (await loaded()).provider();
   expect(provider.key).toBe("mock-changes");

@@ -190,7 +190,7 @@ const pullReference: Reference = { kind: "pull_request", subject: "/result/ref",
 
 export function pipelines(): Action[] {
   const runRef = object([["run", "string"]]);
-  const runOutput = object([["ref", "string"], ["state", "string"]], [["pipeline", "string"], ["head", "string"], ["url", "string"], ["jobs", "array"]]);
+  const runOutput = object([["ref", "string"], ["state", "string"]], [["pipeline", "string"], ["head", "string"], ["url", "string"], ["updated", "string"], ["jobs", "array"]]);
   const runs = object([], [["ref", "string"], ["repo", "string"], ["pipeline", "string"], ["limit", "integer"], ["status", "string"]]);
   const review = object([["run", "string"], ["decision", "string"]], [["deployments", "array"], ["comment", "string"]]);
   return [
@@ -213,7 +213,7 @@ export function changes(): Action[] {
   ];
   const output = object(
     [["ref", "string"], ["key", "string"], ["status", "string"]],
-    [["title", "string"], ["environment", "string"], ["start", "string"], ["end", "string"], ["url", "string"], ["revision", "integer"], ["created", "boolean"]],
+    [["title", "string"], ["environment", "string"], ["start", "string"], ["end", "string"], ["url", "string"], ["revision", "integer"], ["updated", "string"], ["created", "boolean"]],
   );
   const changeRef = object([["change", "string"]]);
   return [

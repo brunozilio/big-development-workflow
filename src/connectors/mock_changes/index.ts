@@ -1,7 +1,7 @@
 import { type ConfigSchema, type Creds, type Language, connect, fail, optionalText, pick, text, tokenField, unknownAction } from "sdk/connectors/index.ts";
 import { binding, bindingField } from "sdk/connectors/contracts.ts";
 import { changes } from "../../catalog.ts";
-import { TEXT, event } from "sdk/connectors/events.ts";
+import { type Anchor, TEXT, event } from "sdk/connectors/events.ts";
 
 export const KEY = "mock-changes";
 export const STATUS_CHANGED = `${KEY}.status.changed`;
@@ -47,6 +47,11 @@ const turns = (pace: Pace, created: number): [number, string][] => [
   [created + pace.approval + pace.execution, DONE],
 ];
 
+const moved = (pace: Pace, created: number, now: number): string => {
+  const passed = turns(pace, created).map(([at]) => at).filter((at) => at <= now);
+  return new Date((passed.at(-1) ?? created) * 1000).toISOString();
+};
+
 function parseRef(reference: string): [number, number] | undefined {
   const match = /^mock-(-?\d+)-(\d+)$/.exec(reference);
   return match ? [Number(match[1]), Number(match[2])] : undefined;
@@ -66,6 +71,7 @@ function shown(reference: string, change: Change, pace: Pace, now: number) {
     key: `GMUD-${KEY_BASE + change.seq}`,
     status: change.cancelled ? CANCELLED : status(pace, change.created, now),
     revision: change.revision,
+    updated: moved(pace, change.created, now),
   };
   for (const name of SHOWN) {
     if (name in change.data) out[name] = change.data[name];
@@ -148,7 +154,7 @@ export function eventsBetween({ ledger, pace, since, now }) {
           capability: "changes",
           kind: STATUS_CHANGED,
           subject: reference,
-          data: { ref: reference, status: turned },
+          data: { ref: reference, status: turned, updated: new Date(at * 1000).toISOString() },
           at: new Date(at * 1000).toISOString(),
         });
       }
@@ -232,15 +238,22 @@ export function accounts({ creds }: { creds: Creds }) {
   return [{ id: KEY, label, settings: {} }];
 }
 
+const AFTER: Anchor[] = ["changes.create", "changes.update", "changes.get"].map((action) => ({
+  action,
+  same: { "/subject": "/result/ref" },
+  version: { event: "/data/updated", read: "/result/updated" },
+}));
+
 export function events({ language }: { language: Language }) {
   return [
     event(STATUS_CHANGED, {
       label: pick(language, "Change status changed", "Estado del cambio cambiado", "Status da mudança alterado"),
       capability: "changes",
       aliases: ["changes.status.changed"],
-      properties: { ref: TEXT, status: { type: "string", enum: [AWAITING, EXECUTING, DONE] } },
+      properties: { ref: TEXT, status: { type: "string", enum: [AWAITING, EXECUTING, DONE] }, updated: TEXT },
       required: ["ref", "status"],
       filters: ["status"],
+      after: AFTER,
     }),
   ];
 }

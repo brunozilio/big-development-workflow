@@ -27,6 +27,7 @@ export function runSummary(repo: string, run: any) {
     attempt: typeof run?.run_attempt === "number" ? run.run_attempt : 1,
     url: textOf(run, ["html_url"]),
     started,
+    updated: typeof run?.updated_at === "string" ? run.updated_at : null,
     finished: finishedAt(run, shown),
   };
 }

@@ -6,8 +6,8 @@
     "github.pr.merged": { "pr": "acme/web#12", "repo": "acme/web", "number": 12, "head": "feat/cache", "base": "main", "state": "merged", "title": "Cache de sessão" },
     "github.pr.closed": { "pr": "acme/web#13", "repo": "acme/web", "number": 13, "head": "spike/redis", "base": "main", "state": "closed", "title": null },
     "github.pr.updated": { "pr": "acme/web#14", "repo": "acme/web", "number": 14, "head": "fix/login", "base": "develop", "state": "open", "title": "Login com SSO" },
-    "github.run.finished": { "run": "acme/web/runs/981", "repo": "acme/web", "pipeline": "CI", "head": "feat/cache", "sha": "4f2a9c1", "state": "passed" },
-    "github.deployment.waiting": { "run": "acme/web/runs/982", "repo": "acme/web", "pipeline": "Deploy", "head": "main", "sha": "4f2a9c1", "state": "waiting" }
+    "github.run.finished": { "run": "acme/web/runs/981", "repo": "acme/web", "pipeline": "CI", "head": "feat/cache", "sha": "4f2a9c1", "state": "passed", "updated": "2026-01-02T03:10:00Z" },
+    "github.deployment.waiting": { "run": "acme/web/runs/982", "repo": "acme/web", "pipeline": "Deploy", "head": "main", "sha": "4f2a9c1", "state": "waiting", "updated": "2026-01-02T03:10:00Z" }
   },
   "cases": [
     {
@@ -163,7 +163,7 @@
       "http": [{ "method": "GET", "url": "/repos/acme/web/actions/runs?per_page=20", "body": { "workflow_runs": [
         { "id": 5, "name": "CI", "path": ".github/workflows/ci.yml", "event": "push", "head_branch": "main", "head_sha": "abc", "status": "completed", "conclusion": "failure", "run_attempt": 2, "created_at": "2024-01-02T03:04:05Z", "updated_at": "2024-01-02T03:10:00Z" }
       ] } }],
-      "expect": { "ok": [{ "ref": "acme/web/runs/5", "pipeline": "CI", "state": "failed", "attempt": 2, "finished": "2024-01-02T03:10:00Z" }] }
+      "expect": { "ok": [{ "ref": "acme/web/runs/5", "pipeline": "CI", "state": "failed", "attempt": 2, "updated": "2024-01-02T03:10:00Z", "finished": "2024-01-02T03:10:00Z" }] }
     },
     {
       "name": "reads a run with its jobs",

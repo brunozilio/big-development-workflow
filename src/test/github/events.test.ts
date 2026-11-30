@@ -38,3 +38,24 @@ test("events come from pulls, reviews and runs changed since the cursor and etag
   expect(quiet.events).toEqual([]);
   expect(quietHttp.sent[0].headers?.["if-none-match"]).toBe('"p1"');
 });
+
+test("a run event comes after the reads that show the run and carries what tells it from an earlier attempt", async () => {
+  const run = { id: 5, run_attempt: 2, status: "completed", conclusion: "success", updated_at: "2024-01-02T03:00:00Z" };
+  const running = { ...run, status: "in_progress", conclusion: null, updated_at: "2024-01-02T02:00:00Z" };
+  const http = new FakeHttp()
+    .once("GET", "/pulls?state=all", 304, "")
+    .once("GET", "/actions/runs?per_page=50", 200, { workflow_runs: [run] })
+    .once("GET", "/actions/runs?per_page=20", 200, { workflow_runs: [running] });
+  const loaded = await github(http);
+  const cursor = JSON.stringify({ since: "2024-01-02T00:00:00Z", etags: {} });
+  const [finished] = (await loaded.invoke("poll", { creds: creds(), cursor, watch: [] })).events;
+  const [read] = await loaded.call("pipelines.runs", {});
+  expect([finished.subject, finished.data.updated]).toEqual([read.ref, "2024-01-02T03:00:00Z"]);
+  expect(read.updated).toBe("2024-01-02T02:00:00Z");
+  const specs = loaded.module.events({ language: "en" }).filter((spec: any) => spec.after);
+  expect(specs.map((spec: any) => spec.name)).toEqual(["github.run.finished", "github.deployment.waiting"]);
+  for (const spec of specs) {
+    expect(spec.after.map((anchor: any) => [anchor.action, anchor.each])).toEqual([["pipelines.run", undefined], ["pipelines.runs", "/result"]]);
+    expect(spec.after[0].same).toEqual({ "/subject": "/result/ref" });
+  }
+});

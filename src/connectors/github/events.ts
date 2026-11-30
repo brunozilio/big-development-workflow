@@ -82,6 +82,7 @@ function runs(poll: Poll, repo: string) {
       head: run?.head_branch ?? null,
       sha: run?.head_sha ?? null,
       state: state(run?.status, run?.conclusion),
+      updated: textOf(run, ["updated_at"]) || null,
     };
     push(poll, "pipelines", kind, id, subject, data, textOf(run, ["updated_at"]));
   }
