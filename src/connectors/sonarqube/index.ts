@@ -128,6 +128,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your SonarQube account", "Tu cuenta de SonarQube", "Sua conta SonarQube"),
     group: "quality",
+    group_label: pick(language, "Quality", "Calidad", "Qualidade"),
     button: connect(language),
     site: pick(language, "SonarQube", "de SonarQube", "do SonarQube"),
     choose_title: pick(language, "SonarQube account", "Cuenta de SonarQube", "Conta do SonarQube"),

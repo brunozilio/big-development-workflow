@@ -210,6 +210,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Simulated change requests", "Cambios simulados", "Mudanças simuladas"),
     group: "changes",
+    group_label: pick(language, "Change requests", "Cambios", "Mudanças"),
     button: connect(language),
     site: pick(language, "the simulated system", "del sistema simulado", "do sistema simulado"),
     choose_title: "",

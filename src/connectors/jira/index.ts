@@ -65,6 +65,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your Atlassian account", "Tu cuenta de Atlassian", "Sua conta Atlassian"),
     group: "tracker",
+    group_label: pick(language, "Tasks", "Tareas", "Tarefas"),
     button: pick(language, "Continue on Atlassian", "Continuar en Atlassian", "Continuar na Atlassian"),
     site: pick(language, "Atlassian", "de Atlassian", "da Atlassian"),
     choose_title: pick(language, "Jira site", "Sitio de Jira", "Site do Jira"),

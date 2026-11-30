@@ -49,6 +49,7 @@ export function presentation({ language }: { language: Language }, _ctx: Ctx) {
   return {
     description: pick(language, "Your Figma account", "Tu cuenta de Figma", "Sua conta Figma"),
     group: "design",
+    group_label: pick(language, "Design", "Diseño", "Design"),
     button: pick(language, "Sign in with Figma", "Entrar con Figma", "Entrar com Figma"),
     site: pick(language, "Figma", "de Figma", "do Figma"),
     choose_title: pick(language, "Figma account", "Cuenta de Figma", "Conta do Figma"),

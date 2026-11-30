@@ -71,6 +71,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your Veracode account", "Tu cuenta de Veracode", "Sua conta Veracode"),
     group: "security",
+    group_label: pick(language, "Security", "Seguridad", "Segurança"),
     button: connect(language),
     site: pick(language, "Veracode", "de Veracode", "do Veracode"),
     choose_title: pick(language, "Veracode account", "Cuenta de Veracode", "Conta do Veracode"),

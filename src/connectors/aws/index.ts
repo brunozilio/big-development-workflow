@@ -49,6 +49,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your AWS account", "Tu cuenta de AWS", "Sua conta AWS"),
     group: "cloud",
+    group_label: pick(language, "Cloud", "Nube", "Nuvem"),
     button: pick(language, "Sign in with AWS", "Entrar con AWS", "Entrar com AWS"),
     site: pick(language, "AWS", "de AWS", "da AWS"),
     choose_title: pick(language, "Account and role", "Cuenta y rol", "Conta e papel"),

@@ -31,6 +31,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your Zephyr Scale account", "Tu cuenta de Zephyr Scale", "Sua conta Zephyr Scale"),
     group: "tests",
+    group_label: pick(language, "Tests", "Pruebas", "Testes"),
     button: pick(language, "Continue on SmartBear", "Continuar en SmartBear", "Continuar na SmartBear"),
     site: pick(language, "SmartBear", "de SmartBear", "da SmartBear"),
     choose_title: pick(language, "Zephyr account", "Cuenta de Zephyr", "Conta do Zephyr"),

@@ -39,6 +39,7 @@ export function presentation({ language }: { language: Language }) {
   return {
     description: pick(language, "Your GitHub account", "Tu cuenta de GitHub", "Sua conta GitHub"),
     group: "code",
+    group_label: pick(language, "Code", "Código", "Código"),
     button: pick(language, "Sign in with GitHub", "Entrar con GitHub", "Entrar com GitHub"),
     site: pick(language, "GitHub", "de GitHub", "do GitHub"),
     choose_title: pick(language, "Organization", "Organización", "Organização"),

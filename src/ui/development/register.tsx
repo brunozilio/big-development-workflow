@@ -5,6 +5,7 @@ import { CasesBlock } from "./cases.tsx";
 import { ChangeBlock, MergeBlock } from "./change.tsx";
 import { FindingsBlock } from "./findings.tsx";
 import { IssueBlock } from "./issue.tsx";
+import { registerPlan } from "./plan.tsx";
 import { PipelineBlock } from "./pipeline.tsx";
 import { QualityBlock } from "./quality.tsx";
 import { ReviewBlock } from "./review.tsx";
@@ -39,5 +40,6 @@ function viewOf(View: any) {
 
 export function register(): void {
   for (const [type, View] of Object.entries(VIEWS)) host.block(type, viewOf(View), { fills: FILLS.includes(type as BlockType) });
+  registerPlan();
   host.screen({ id: SCREEN, icon: "hSecurityCheck", label: (language: string) => translate(language, "app.security"), view: SecurityView });
 }

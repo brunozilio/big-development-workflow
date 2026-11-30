@@ -19,6 +19,7 @@ const ui = {
   Button: ({ children, onClick, disabled, loading, icon, asChild }: Props) => (asChild ? children : h("button", { onClick, disabled: disabled || loading }, icon, children)),
   IconButton: ({ tooltip, onClick, children, disabled }: Props) => h("button", { "aria-label": tooltip, onClick, disabled }, children),
   Icon: ({ name }: Props) => h("i", { "data-icon": name }),
+  ChatMarkdown: ({ text: shown }: Props) => h("div", { "data-markdown": "" }, shown),
   isIconName: (name: unknown) => typeof name === "string",
   Tooltip: ({ children }: Props) => children,
   Popover: ({ trigger, children, open }: Props) => h("div", null, trigger, open ? children : null),
@@ -70,6 +71,7 @@ export interface Fake {
   navigated: string[];
   blocks: Map<string, { view: any; options?: { fills?: boolean } }>;
   screens: any[];
+  planSections: any[];
   answer: (connection: string, action: string, args: Record<string, unknown>) => unknown;
   state: Record<string, unknown>;
 }
@@ -100,6 +102,7 @@ export function fakeHost(): Fake {
     navigated: [],
     blocks: new Map(),
     screens: [],
+    planSections: [],
     answer: () => ({}),
     state: { applications: [], connections: { connections: [], providers: [] } },
   };
@@ -155,6 +158,7 @@ export function fakeHost(): Fake {
     },
     block: (type: string, view: any, options?: { fills?: boolean }) => fake.blocks.set(type, { view, options }),
     screen: (screen: any) => fake.screens.push(screen),
+    planSection: (section: any) => fake.planSections.push(section),
     board: () => undefined,
   };
   return fake;

@@ -74,6 +74,42 @@ describe("the development page modules", () => {
   });
 });
 
+describe("the sections of a plan", () => {
+  const of = (heading: string) => fake.planSections.find((section) => section.matches(heading));
+
+  test("are recognised by their heading in the three languages and named in the person's", () => {
+    const ids = (headings: string[]) => headings.map((heading) => of(heading)?.id);
+    expect(ids(["Descrição", "Critérios de aceite", "Subtarefas", "Contexto", "Abordagem", "Arquivos críticos", "Riscos", "Verificação"])).toEqual(["story", "criteria", "subtasks", "context", "steps", "files", "risks", "checks"]);
+    expect(ids(["Description", "Acceptance criteria", "Subtasks", "Critical files", "How to verify"])).toEqual(["story", "criteria", "subtasks", "files", "checks"]);
+    expect(ids(["Descripción", "Criterios de aceptación", "Subtareas", "Riesgos", "Anything"])).toEqual(["story", "criteria", "subtasks", "risks", undefined]);
+    expect(of("Subtasks").nested).toBe(true);
+    expect([of("Risks").icon, of("Risks").label("pt-BR"), of("Risks").label("es"), of("Risks").label("en")]).toEqual(["alert", "Riscos", "Riesgos", "Risks"]);
+  });
+
+  test("show subtasks with their details, files with their notes and criteria with the stressed words", () => {
+    const shown = (heading: string, body: string, items: string[] = []) => {
+      const { view: View } = of(heading);
+      return lib.render(<View section={{ heading, body, items }} />).container.textContent ?? "";
+    };
+    expect(shown("Subtarefas", "### Criar endpoint\nGET /busca.\n\n### Tela\nCampo de busca.")).toBe("1Criar endpointGET /busca.2TelaCampo de busca.");
+    expect(shown("Arquivos", "", ["`crates/a.rs` — rota nova"])).toBe("crates/a.rsrota nova");
+    expect(shown("Critérios de aceite", "", ["Dado que estou na busca, quando filtro, então vejo"])).toBe("**Dado que** estou na busca, **Quando** filtro, **Então** vejo");
+    expect(shown("Descrição", "Como cliente, eu quero buscar para que eu ache.")).toBe("**Como** cliente, **Eu quero** buscar **Para que** eu ache.");
+    expect(shown("Riscos", "Nenhum.")).toBe("Nenhum.");
+  });
+
+  test("keep the words of the story, the criteria, the subtasks and the files in the other languages", async () => {
+    const { fileEntry, storied, stressed, subtasksOf } = await import("../../ui/development/plan.tsx");
+    expect(stressed("Given a user, when they log in, then they see the board")).toBe("**Given** a user, **When** they log in, **Then** they see the board");
+    expect(storied("As a user, I want SSO so that I log in once")).toBe("**As a** user, **I want** SSO **So that** I log in once");
+    expect(stressed("Dado un usuario, cuando entra, entonces ve el tablero")).toBe("**Dado** un usuario, **Cuando** entra, **Entonces** ve el tablero");
+    expect(storied("Como usuario, quiero SSO para que entre una vez")).toBe("**Como** usuario, **Quiero** SSO **Para que** entre una vez");
+    expect(storied("Como pessoa da API, eu quero gerenciar produtos para manter o catálogo.")).toBe("**Como** pessoa da API, **Eu quero** gerenciar produtos **Para** manter o catálogo.");
+    expect(subtasksOf("- Crear la ruta")).toEqual([{ title: "Crear la ruta", details: "" }]);
+    expect(fileEntry("web/b.tsx")).toEqual({ path: "web/b.tsx", note: "" });
+  });
+});
+
 describe("what the page reads from a connector", () => {
   test("an issue, a change and a run take the page's shape", () => {
     const issue = shapes.issueShape(fixture("call-issue"));
