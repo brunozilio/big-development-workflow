@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { SOURCES } from "../project-evidence.ts";
+import { SOURCES } from "../declarations/project-evidence.ts";
 
 test("cada fonte do projeto tem rótulo próprio e um caminho dentro da pasta", () => {
   expect(new Set(SOURCES.map((source) => source.label)).size).toBe(SOURCES.length);

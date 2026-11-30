@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { changes, code, pipelines, quality, security, securityStatus, tests, tracker } from "../catalog.ts";
-import { PICKS } from "../picks.ts";
+import { PICKS } from "../declarations/picks.ts";
 
 const CATALOGS = { tracker, code, pipelines, changes, tests, security, quality };
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { closing, fields, kinds, named } from "../repository-kinds.ts";
+import { closing, fields, kinds, named } from "../declarations/repository-kinds.ts";
 
 test("os tipos de repositório de desenvolvimento trabalham no worktree git e se descrevem para o agente", () => {
   const listed = kinds({ language: "en" });
