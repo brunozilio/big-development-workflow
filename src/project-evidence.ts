@@ -3,6 +3,7 @@ export type Source = {
   path: string;
   field?: string;
   lines?: string;
+  variables?: boolean;
 };
 
 export const SOURCES: Source[] = [
@@ -12,4 +13,7 @@ export const SOURCES: Source[] = [
   { label: "Makefile", path: "Makefile" },
   { label: "justfile", path: "justfile" },
   { label: "CI run steps", path: ".github/workflows", lines: "run:" },
+  { label: ".env.example", path: ".env.example", variables: true },
+  { label: ".env.local", path: ".env.local", variables: true },
+  { label: ".env", path: ".env", variables: true },
 ];

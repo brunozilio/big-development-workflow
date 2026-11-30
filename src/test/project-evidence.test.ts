@@ -7,3 +7,9 @@ test("cada fonte do projeto tem rótulo próprio e um caminho dentro da pasta", 
   expect(SOURCES.every((source) => source.label && !source.path.startsWith("/") && !source.path.split("/").includes(".."))).toBe(true);
   expect(SOURCES.find((source) => source.path === ".github/workflows")?.lines).toBe("run:");
 });
+
+test("dos arquivos de ambiente só os nomes das variáveis são lidos", () => {
+  const secret = SOURCES.filter((source) => source.path.startsWith(".env"));
+  expect(secret.length).toBe(3);
+  expect(secret.every((source) => source.variables === true)).toBe(true);
+});
