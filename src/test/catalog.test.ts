@@ -17,7 +17,7 @@ describe("the development catalog the connectors of this repository declare", ()
     expect(securityStatus().name).toBe("security.status");
   });
 
-  test("the code catalog keeps the git hosting actions of the platform and adds the pull request ones", () => {
+  test("the code catalog holds the git hosting actions and the pull request ones", () => {
     const names = code().map((action) => action.name);
     expect(names).toContain("code.git_credentials");
     expect(names).toContain("code.repos");

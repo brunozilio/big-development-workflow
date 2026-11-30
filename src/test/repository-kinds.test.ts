@@ -17,6 +17,7 @@ test("os campos de um repositório dizem tipo, rótulo e o que o agente lê de c
     ["verify", "lines"],
   ]);
   expect(declared.find((field) => field.key === "remote")?.suggests).toBe("code");
+  expect(declared.find((field) => field.key === "remote")).toMatchObject({ action: "code.repos", row: { value: "ref", name: "name", url: "url" } });
   expect(declared.filter((field) => field.type === "lines").every((field) => field.brief && field.describe)).toBe(true);
   expect(closing).toContain("AddRepository");
   expect(named).toBe("code");

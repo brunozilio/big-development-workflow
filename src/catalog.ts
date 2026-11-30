@@ -1,4 +1,4 @@
-import { type Action, type Condition, type Fields, type Profile, type Reference, type Schema, alters, code as gitHosting, declaring, list, listOf, looks, object, options, referencing } from "sdk/connectors/contracts.ts";
+import { type Action, type Condition, type Fields, type Profile, type Reference, type Schema, alters, declaring, list, listOf, looks, object, options, referencing } from "sdk/connectors/contracts.ts";
 
 const PROFILES: Record<string, Profile> = {
   "tracker.create_issue": alters("low", "compensate"),
@@ -14,6 +14,9 @@ const PROFILES: Record<string, Profile> = {
   "tracker.update_issue": alters("medium", "compensate", { freeText: ["title", "description"] }),
   "tracker.link_issues": alters("low", true),
   "tracker.attach": alters("medium", "compensate", { sensitive: true }),
+  "code.repos": looks(),
+  "code.branches": looks(),
+  "code.git_credentials": { ...looks(false, true), visibility: "host" },
   "code.open_pull_request": alters("low", "compensate", { freeText: ["title", "body"] }),
   "code.pull_request": looks(true),
   "code.files_diff": looks(true),
@@ -58,6 +61,9 @@ const DESCRIPTIONS: Record<string, string> = {
   "tracker.update_issue": "Change an issue's title, description or fields.",
   "tracker.link_issues": "Link one issue to another.",
   "tracker.attach": "Attach files to an issue.",
+  "code.repos": "List the repositories the connection can see, optionally matching a query.",
+  "code.branches": "List a repository's branches.",
+  "code.git_credentials": "Give git credentials for a repository address.",
   "code.open_pull_request": "Open a pull request from a branch.",
   "code.pull_request": "Read a pull request: title, state, branches and link.",
   "code.files_diff": "List the files a pull request changes, with their diffs.",
@@ -323,11 +329,14 @@ export function quality(): Action[] {
 }
 
 export function code(): Action[] {
+  const repo = object([["id", "string"], ["ref", "string"], ["name", "string"]], [["url", "string"], ["default_branch", "string"], ["private", "boolean"]]);
   const open = object([["head", "string"], ["title", "string"]], [["repo", "string"], ["base", "string"], ["body", "string"], ["draft", "boolean"]]);
   const review = object([["pr", "string"], ["verdict", "string"]], [["body", "string"], ["lines", "array"], ["agent", "string"]]);
   const merge = object([["pr", "string"]], [["method", "string"], ["delete_branch", "boolean"], ["expected", "string"]]);
   return [
-    ...gitHosting(),
+    read("code.repos", object([], [["query", "string"]]), listOf(repo)),
+    read("code.branches", object([], [["repo", "string"]]), listOf(object([["name", "string"]], [["default", "boolean"]]))),
+    read("code.git_credentials", object([["url", "string"]]), object([["username", "string"], ["password", "string"]])),
     referencing(write("code.open_pull_request", open, pullOutput(), "lookup"), pullReference),
     referencing(read("code.pull_request", pullRef(), pullOutput()), pullReference),
     read("code.files_diff", pullRef(), list()),

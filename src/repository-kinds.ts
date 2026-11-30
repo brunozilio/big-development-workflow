@@ -16,6 +16,8 @@ export type Field = {
   describe?: string;
   within?: string;
   suggests?: string;
+  action?: string;
+  row?: { value: string; name?: string; url: string };
 };
 
 export function kinds({ language }: { language?: string } = {}) {
@@ -36,6 +38,8 @@ export function fields({ language }: { language?: string } = {}): Field[] {
       label: pick(language, "Repository", "Repositorio", "Repositório"),
       placeholder: pick(language, "Choose a repository", "Elegir repositorio", "Escolher repositório"),
       suggests: "code",
+      action: "code.repos",
+      row: { value: "ref", name: "name", url: "url" },
     },
     {
       key: "run",
