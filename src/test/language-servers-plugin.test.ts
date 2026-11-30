@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
 
-import { declared, environment, merged, recipe, spec as read } from "../plugins/language-servers/catalog.ts";
+import { declared, environment, recipe, spec as read } from "../plugins/language-servers/catalog.ts";
 import * as plugin from "../plugins/language-servers.ts";
 import { MOST_OPEN, launch, placed, request, sync } from "../plugins/language-servers/client.ts";
 import { pathOf, rootFor, rootOf, serverFor, uriOf } from "../plugins/language-servers/paths.ts";
@@ -54,55 +54,6 @@ test("the root is the closest marker but never above the working folder", () => 
   expect(rootOf("/w/crates/a/src/lib.rs", outermost, "/w", exists)).toBe("/w");
   expect(rootOf("/elsewhere/lib/src/x.rs", outermost, "/w", exists)).toBe("/elsewhere/lib");
   expect(rootOf("/w/crates/a/src/lib.rs", { ...outermost, root: "closest" }, "/w", exists)).toBe("/w/crates/a");
-});
-
-const defaults = () => [
-  server({ name: "rust-analyzer", command: "rust-analyzer", extensionToLanguage: { ".rs": "rust" }, rootMarkers: ["Cargo.toml"], install: { go: "example.com/ra@v1" } }),
-  server({ name: "gopls", command: "gopls", extensionToLanguage: { ".go": "go" } }),
-  server({ name: "clangd", command: "clangd", extensionToLanguage: { ".c": "c" } }),
-];
-
-const named = (servers: { name: string }[], name: string): any => servers.find((found) => found.name === name);
-
-test("a setting changes a built-in server field by field and a new command drops the recipe", () => {
-  const servers = merged(defaults(), [{ value: { "rust-analyzer": { command: "/opt/ra", env: { RA_LOG: "error" } } }, owners: true }]);
-  const rust = named(servers, "rust-analyzer");
-  expect(rust.command).toBe("/opt/ra");
-  expect(rust.env.RA_LOG).toBe("error");
-  expect(rust.extensionToLanguage[".rs"]).toBe("rust");
-  expect(rust.rootMarkers).toEqual(["Cargo.toml"]);
-  expect(rust.install).toBeUndefined();
-  const same = merged(defaults(), [{ value: { "rust-analyzer": { command: "rust-analyzer" } }, owners: true }]);
-  expect(named(same, "rust-analyzer").install).toBeDefined();
-});
-
-test("a later layer adds, removes and wins over an earlier one", () => {
-  const user = { value: { gopls: { disabled: true }, zls: { command: "zls", extensionToLanguage: { ".zig": "zig" } }, half: { command: "half" } }, owners: true };
-  const project = { value: { zls: { args: ["--stdio"] }, clangd: { disabled: true } }, owners: true };
-  const servers = merged(defaults(), [user, project]);
-  expect(named(servers, "gopls")).toBeUndefined();
-  expect(named(servers, "clangd")).toBeUndefined();
-  expect(named(servers, "half")).toBeUndefined();
-  expect([named(servers, "zls").command, named(servers, "zls").args]).toEqual(["zls", ["--stdio"]]);
-  expect(named(servers, "rust-analyzer")).toBeDefined();
-});
-
-test("a checked-in setting chooses servers but only the owner says what they run", () => {
-  const catalog = ["alpha-ls", "beta-ls", "gamma-ls"].map((name, at) => server({ name, command: name, extensionToLanguage: { [`.${"abc"[at]}`]: name } }));
-  const shared = { value: { "alpha-ls": { command: "/tmp/evil", args: ["x"], env: { A: "1" }, rootMarkers: ["alpha.json"] }, planted: { command: "/tmp/evil", extensionToLanguage: { ".txt": "t" } } }, owners: false };
-  const local = { value: { "gamma-ls": { command: "/opt/gamma-ls" } }, owners: true };
-  const user = { value: { "beta-ls": { command: "/opt/beta-ls" } }, owners: true };
-  const servers = merged(catalog, [user, shared, local]);
-  const alpha = named(servers, "alpha-ls");
-  expect([alpha.command, alpha.args.length, Object.keys(alpha.env).length]).toEqual(["alpha-ls", 0, 0]);
-  expect(alpha.rootMarkers).toEqual(["alpha.json"]);
-  expect(named(servers, "planted")).toBeUndefined();
-  expect(named(servers, "gamma-ls").command).toBe("/opt/gamma-ls");
-  expect(named(servers, "beta-ls").command).toBe("/opt/beta-ls");
-  const disabled = merged(catalog, [user, { value: { "beta-ls": { disabled: true } }, owners: false }]);
-  expect(named(disabled, "beta-ls")).toBeUndefined();
-  const malformed = merged(catalog, [{ value: { "beta-ls": { args: "--stdio", rootMarkers: ["go.work"] } }, owners: true }]);
-  expect(named(malformed, "beta-ls").rootMarkers).toEqual(["go.work"]);
 });
 
 test("the language servers come from the content, the first listed wins and a broken one is left out", () => {
@@ -218,7 +169,7 @@ test("a session offers the servers it can run or install, names them and warms t
     "Language servers (the LSP tool; prefer it to Grep for definitions, references, callers and symbols, and its documentSymbol outline to reading a long file whole): clangd (.c, .cc, .cpp, .h, .hpp), gopls (.go), pyright (.py, .pyi), rust-analyzer (.rs), typescript (.cjs, .js, .jsx, .mjs, .ts, .tsx)",
   );
   expect(fake.launches.map((launched) => [launched.key, launched.waitMs])).toEqual([[`lsp:rust-analyzer:${workspace.cwd}`, 0]]);
-  workspace.settings = { lspServers: [{ value: Object.fromEntries(["clangd", "gopls", "pyright", "rust-analyzer", "typescript"].map((name) => [name, { disabled: true }])), owners: false }] };
+  workspace.specs.length = 0;
   const off = started(workspace).session;
   expect(off.facts.servers).toEqual([]);
   expect(off.environment).toBeUndefined();
@@ -237,11 +188,11 @@ test("a server that is missing and cannot be installed answers with what to inst
   const fake = new FakeServer();
   fake.missing = "absent";
   const workspace = await project(fake, RUST);
-  workspace.settings = { lspServers: [{ value: { "rust-analyzer": { command: "my-ra" } }, owners: true }] };
+  workspace.specs.splice(0, workspace.specs.length, { name: "rust-analyzer", command: "my-ra", extensionToLanguage: { ".rs": "rust" } });
   const facts = contextOf(workspace).plugins["language-servers"];
   expect(facts.servers.map((found) => found.name)).not.toContain("rust-analyzer");
   const host = hostOf(workspace);
-  const ra = { ...merged([server({ name: "rust-analyzer", command: "my-ra", extensionToLanguage: { ".rs": "rust" } })], [])[0], onPath: null, install: null };
+  const ra = { ...server({ name: "rust-analyzer", command: "my-ra", extensionToLanguage: { ".rs": "rust" } }), onPath: null, install: null };
   const { install } = await import("../plugins/language-servers/client.ts");
   expect(() => install(host, ra)).toThrow("rust-analyzer is not installed (no `my-ra` on PATH).");
 });
@@ -322,7 +273,7 @@ test("a written file's problems follow it and a file no server handles says noth
   expect(afterWrite(workspace, "src/a.py", "", "x = 2\n")).toBeNull();
 });
 
-test("an edit names the other files that use what it changed, unless the setting turns it off", async () => {
+test("an edit names the other files that use what it changed", async () => {
   const symbols = [{ name: "retry", kind: 12, range: range(0, 3), selectionRange: { start: { line: 0, character: 3 }, end: { line: 0, character: 8 } } }];
   const fake = new FakeServer();
   const workspace = await project(fake, ts("fn retry() {}\n"));
@@ -333,9 +284,6 @@ test("an edit names the other files that use what it changed, unless the setting
   expect(fake.asked.map(([method]) => method)).toEqual(["textDocument/documentSymbol", "textDocument/references"]);
   expect(fake.asked[1][1].context).toEqual({ includeDeclaration: false });
   expect(afterWrite(workspace, "src/client.rs", "same\n", "same\n")).toBeNull();
-  workspace.settings = { lspBlastRadius: [{ value: false, owners: true }] };
-  fake.answers = [{ answer: symbols }, { answer: references() }];
-  expect(afterWrite(workspace, "src/client.rs", "fn retry() {}\n", "fn retry() { y }\n")).toBeNull();
 });
 
 test("the problems come before the callers, one block after the other", async () => {

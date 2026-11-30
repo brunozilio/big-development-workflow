@@ -53,12 +53,10 @@ test("a Go file tests its package and a file outside the project runs nothing", 
   expect(planned({}, "/elsewhere/x.go")).toBeNull();
 });
 
-test("after a write the plugin asks for the run, unless the setting is off", async () => {
+test("after a write the plugin asks for the run", async () => {
   const workspace = await project(null, { "pkg/db.go": "package pkg\n" });
-  const ctx = (settings: Record<string, unknown>) => ({ cwd: workspace.cwd, fs: fsOf(workspace), settings });
+  const ctx = { cwd: workspace.cwd, fs: fsOf(workspace) };
   const event = { path: `${workspace.cwd}/pkg/db.go` };
-  expect(afterWrite(event, ctx({}))).toEqual({ run: { command: "go test .", folder: `${workspace.cwd}/pkg` } });
-  expect(afterWrite(event, ctx({ affectedTests: [{ value: true, owners: true }, { value: false, owners: false }] }))).toBeNull();
-  expect(afterWrite({ path: `${workspace.cwd}/README.md` }, ctx({}))).toBeNull();
-  expect(spec.settings?.map((section) => section.key)).toEqual(["affectedTests"]);
+  expect(afterWrite(event, ctx)).toEqual({ run: { command: "go test .", folder: `${workspace.cwd}/pkg` } });
+  expect(afterWrite({ path: `${workspace.cwd}/README.md` }, ctx)).toBeNull();
 });

@@ -72,7 +72,6 @@ export class FakeServer {
 }
 
 export class Workspace {
-  settings: Record<string, { value: unknown; owners: boolean }[]> = {};
   readonly data: string;
 
   constructor(
@@ -222,7 +221,6 @@ export function hostOf(workspace: Workspace) {
     os: "macos",
     arch: "aarch64",
     data: workspace.server === null ? null : workspace.data,
-    settings: workspace.settings,
     fs: fsOf(workspace),
     process: processOf(workspace),
     install: installOf(workspace),
