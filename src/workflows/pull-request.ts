@@ -11,6 +11,7 @@ export default workflow({
   name: "pull-request",
   accepts: ["pull_request"],
   output: pullRequest,
+  messages: { related: ["application.id", "files"] },
   triggers: [on("code.review.submitted", { verdict: "request_changes" })],
   branches,
   steps: [

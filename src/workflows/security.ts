@@ -9,6 +9,7 @@ export default workflow({
   reconcile,
   name: "security",
   output: pullRequest,
+  messages: { related: ["application.id", "files"] },
   branches,
   steps: [
     findings({ id: "plan", minSeverity: 3, batch: 5, status: { category: "todo" } }),

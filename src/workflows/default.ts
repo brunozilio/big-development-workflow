@@ -12,6 +12,7 @@ export default workflow({
   default: true,
   accepts: ["issue", "text"],
   output: pullRequest,
+  messages: { related: ["application.id", "files"] },
   triggers: [on("tracker.issue.created")],
   branches,
   steps: [
