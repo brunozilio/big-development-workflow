@@ -105,7 +105,9 @@ export async function trackerStatus(scope, value) {
   const schema = await quietStatus(() => scope.call("tracker", "schema", { project }, options));
   const types = Array.isArray(schema.types) ? schema.types.map(plain) : [];
   const kind = types.find((entry) => sameStatus(entry.name, type)) ?? types.find((entry) => sameStatus(entry.name, schema.default)) ?? types[0];
-  return statusIn(Array.isArray(statusObject(kind).statuses) ? kind.statuses : [], wanted.category);
+  const statuses = Array.isArray(statusObject(kind).statuses) ? kind.statuses : [];
+  const current = statuses.map(plain).find((status) => status.category === wanted.category && sameStatus(status.name, found.status));
+  return current ? current.name : statusIn(statuses, wanted.category);
 }
 
 statusResolver(trackerStatus);

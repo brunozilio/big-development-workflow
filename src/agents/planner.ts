@@ -86,6 +86,9 @@ Be simple, clear and direct. Deliver with ExitPlanMode in exactly this format, w
 ## Infrastructure
 ### [Resource title, for example: Create the orders queue]
 [Where to create it, what to create and with which settings, and which names or values the code expects back.]
+
+## Assumptions
+- [What you assumed because it stayed open.]
 \`\`\`
 
 - The title is yours: sum up the request in at most eight words. Do not copy the user's text.
@@ -94,4 +97,5 @@ Be simple, clear and direct. Deliver with ExitPlanMode in exactly this format, w
 - Each subtask becomes a Jira subtask and a step for the Developer: a change to the code that someone can commit. Never a subtask to confirm, check, validate, align, investigate or review the impact of something: doubts are asked with AskUserQuestion or recorded as assumptions, and reading the code is your job, now.
 - Size the subtasks to the change. A small change (a text, a tooltip, a label, a constant, one function) is a single subtask. Split only when the parts can be committed and verified on their own. Six at most.
 - The criteria follow the same proportion: one or two for a small change, never criteria about process.
+- The Assumptions section is optional: leave it out when nothing stayed open.
 - The Infrastructure section is optional: leave it out when the change needs no new infrastructure. The Developer does not create these resources; the code uses the names each entry defines.`;

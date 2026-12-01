@@ -25,7 +25,7 @@ function described(answer: Response): string {
   const listed = Array.isArray(found?.errorMessages) ? found.errorMessages.filter((one) => typeof one === "string") : [];
   const fields = isObject(found?.errors) ? Object.entries(found.errors).map(([name, value]) => `${name}: ${value}`) : [];
   const told = [...listed, ...fields].join("; ");
-  return told !== "" ? told : [...answer.body].slice(0, 500).join("");
+  return told !== "" ? told : [...answer.body.slice(0, 1000)].slice(0, 500).join("");
 }
 
 export function restError(answer: Response): ActionError {

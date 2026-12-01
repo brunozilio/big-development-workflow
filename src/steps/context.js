@@ -337,11 +337,20 @@ export function linksIn(...texts) {
   return [...new Set(found.map((link) => link.replace(/[.,;:!?*_]+$/, "")))].slice(0, MOST_LINKS);
 }
 
-export async function readDesigns(ctx, opts, links) {
+function unreadable(url, error) {
+  const why = String(object(error).message ?? error ?? "").trim();
+  return why.includes(url) ? [] : [{ url, why }];
+}
+
+export async function readDesigns(ctx, opts, links, unread = []) {
   const read = [];
   for (const url of links) {
-    const found = await attempt(() => ctx.call("design", "frame", { url }, { ...effects(opts), optional: true }));
-    if (found && typeof found === "object" && found.ref) read.push(found);
+    try {
+      const found = await ctx.call("design", "frame", { url }, { ...effects(opts), optional: true });
+      if (found && typeof found === "object" && found.ref) read.push(found);
+    } catch (error) {
+      unread.push(...unreadable(url, error));
+    }
   }
   return read;
 }
@@ -360,10 +369,13 @@ export function picturesOf(frames) {
     .map((picture) => ({ media_type: picture.media_type, data: picture.data }));
 }
 
-export function designNote(frames) {
+export const UNREAD_DESIGNS = "These linked designs could not be read, for the reason given. Tell the person the reason, so they can fix the connection.";
+
+export function designNote(frames, unread = []) {
   const brief = designBrief(frames);
-  if (!brief) return "";
-  return [picturesOf(frames).length > 0 ? `${DESIGNED} ${PICTURED}` : DESIGNED, brief].join("\n\n");
+  const read = brief ? [picturesOf(frames).length > 0 ? `${DESIGNED} ${PICTURED}` : DESIGNED, brief] : [];
+  const missed = unread.length > 0 ? [UNREAD_DESIGNS, unread.map(({ url, why }) => `- ${url}${why ? `: ${why}` : ""}`).join("\n")] : [];
+  return [...read, ...missed].join("\n\n");
 }
 
 export function designBrief(frames) {

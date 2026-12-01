@@ -15,6 +15,8 @@ const SET_COOKIE = /,(?=\s*[A-Za-z0-9_.-]+=)|\n/;
 
 export const base = (ctx: Ctx) => `https://www.${ctx.config.host}`;
 
+export const restBase = (ctx: Ctx) => `https://api.${ctx.config.host}`;
+
 function grantUrl(ctx: Ctx, id: string): string {
   const protocol = ctx.config.protocol ?? ctx.config.host.split(".")[0];
   const query = protocol === "" ? "" : `?desktop_protocol=${encodeURIComponent(protocol)}`;

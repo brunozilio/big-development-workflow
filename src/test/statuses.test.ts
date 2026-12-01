@@ -77,6 +77,14 @@ describe("the tracker names the status a step asks for by category or by issue t
     expect(several.calls).toEqual(["tracker.projects"]);
   });
 
+  test("an issue already in a status of the category keeps it", async () => {
+    const statuses = [{ name: "Nova Demanda", category: "todo" }, { name: "Delivery Backlog", category: "todo" }, { name: "Fazendo", category: "doing" }];
+    const schema = { default: "Task", types: [{ name: "Task", statuses }] };
+    const scope = () => scopeOf({ issue: "K-1" }, { "tracker.issue": { type: "Task", status: "Delivery Backlog" }, "tracker.schema": schema });
+    expect(await trackerStatus(scope(), { category: "todo" })).toBe("Delivery Backlog");
+    expect(await trackerStatus(scope(), { category: "doing" })).toBe("Fazendo");
+  });
+
   test("the transition asks by name or by category", () => {
     expect(transitionArgs("Feito")).toEqual({ status: "Feito" });
     expect(transitionArgs({ category: "done" })).toEqual({ category: "done" });

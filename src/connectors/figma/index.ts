@@ -1,6 +1,6 @@
 import { type ConfigSchema, type Creds, type Language, type SecretPatterns, checked, fail, json, pick, send, siteOf, text, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
 import { design } from "./contracts.ts";
-import { base, heldBy, userOf } from "./login.ts";
+import { base, heldBy, restBase, userOf } from "./login.ts";
 
 export { session } from "./login.ts";
 
@@ -8,6 +8,8 @@ const MOST_TEXTS = 200;
 const MOST_LINES = 150;
 const DEEPEST = 5;
 const MOST_PICTURE = 5 * 1024 * 1024;
+const SESSION_UNREAD =
+  "Figma did not let this sign-in read the file. Reconnect Figma with a personal access token (Settings › Security, scope file_content:read) to read designs.";
 const KINDS = new Set(["file", "design", "proto", "board", "slides", "buzz", "make"]);
 
 type Ctx = { config: { host: string } } & Record<string, any>;
@@ -17,7 +19,7 @@ export const config: ConfigSchema = {
   protocol: { description: "The scheme of the desktop app's links; the first label of the host by default" },
 };
 
-type Api = { ctx: Ctx; headers: Record<string, string>; base: string };
+type Api = { ctx: Ctx; headers: Record<string, string>; session: boolean };
 
 export type Link = { file: string; node?: string };
 
@@ -70,12 +72,18 @@ function headersOf(token: string): Record<string, string> {
 }
 
 function apiOf(ctx: Ctx, creds: Creds): Api {
-  return { ctx, headers: headersOf(creds.token), base: base(ctx) };
+  return { ctx, headers: headersOf(creds.token), session: heldBy(creds.token) !== null };
 }
 
 function get(api: Api, path: string) {
-  const answer = send(api.ctx, { method: "GET", url: `${api.base}${path}`, headers: api.headers });
+  const answer = send(api.ctx, { method: "GET", url: `${restBase(api.ctx)}${path}`, headers: api.headers });
+  if (api.session && [401, 403].includes(answer.status)) return fail("permanent", SESSION_UNREAD);
   return json(checked(answer));
+}
+
+function signedInUser(api: Api) {
+  const answer = send(api.ctx, { method: "GET", url: `${base(api.ctx)}/api/session/state`, headers: api.headers });
+  return userOf(json(checked(answer)));
 }
 
 function ownHost(ctx: Ctx, url: string): boolean {
@@ -157,8 +165,8 @@ export function call({ action, args, creds }: { action: string; args: Record<str
 
 export function accounts({ creds }: { creds: Creds }, ctx: Ctx) {
   const api = apiOf(ctx, creds);
-  if (heldBy(creds.token) !== null) {
-    const user = userOf(get(api, "/api/session/state"));
+  if (api.session) {
+    const user = signedInUser(api);
     if (user === null) return fail("auth", "Figma has no account in this session; sign in to Figma in the browser first");
     return [{ id: `figma-${user.id}`, label: user.label, settings: {} }];
   }

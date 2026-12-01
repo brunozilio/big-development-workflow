@@ -6,7 +6,7 @@ const { ChatMarkdown, Icon, cn } = host.ui;
 
 type Section = { heading: string; body: string; items: string[] };
 
-export type PlanKind = "story" | "criteria" | "subtasks" | "context" | "steps" | "files" | "risks" | "checks";
+export type PlanKind = "story" | "criteria" | "subtasks" | "context" | "steps" | "files" | "risks" | "checks" | "assumptions";
 
 export const KINDS: [PlanKind, RegExp][] = [
   ["story", /^(descri[çc][ãa]o|descripci[óo]n|description|hist[óo]ria|user story)/i],
@@ -17,9 +17,10 @@ export const KINDS: [PlanKind, RegExp][] = [
   ["files", /^(arquivos|archivos|archivos cr[íi]ticos|critical files|files)/i],
   ["risks", /^(riscos|riesgos|risks)/i],
   ["checks", /^(verifica|verification|testes|pruebas|tests|como verificar|c[óo]mo verificar|how to verify)/i],
+  ["assumptions", /^(premissas|suposi[çc][õo]es|supuestos|assumptions)/i],
 ];
 
-const ICONS: Record<PlanKind, string> = { story: "user", criteria: "checkCircle", subtasks: "list", context: "info", steps: "list", files: "file", risks: "alert", checks: "checkCircle" };
+const ICONS: Record<PlanKind, string> = { story: "user", criteria: "checkCircle", subtasks: "list", context: "info", steps: "list", files: "file", risks: "alert", checks: "checkCircle", assumptions: "info" };
 
 const bullet = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*)$/
 
@@ -152,6 +153,7 @@ const VIEWS: Record<PlanKind, (section: Section) => React.ReactNode> = {
   files: ({ items, body }) => (items.length > 0 ? <Files items={items} /> : <Md text={body} />),
   risks: ({ items, body }) => (items.length > 0 ? <Marked items={items} icon="alert" tone="text-warning-fg" /> : <Md text={body} />),
   checks: ({ items, body }) => (items.length > 0 ? <Marked items={items} icon="check" tone="text-success-fg" /> : <Md text={body} />),
+  assumptions: ({ body }) => <Md text={body} />,
 };
 
 export function registerPlan(): void {

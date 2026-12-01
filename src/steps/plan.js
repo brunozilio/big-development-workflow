@@ -11,7 +11,7 @@ function commentsText(found) {
   return comments.map((comment) => object(comment).body ?? "").join("\n");
 }
 
-function request(ctx, opts, issue, found, frames) {
+function request(ctx, opts, issue, found, frames, unread) {
   const item = ctx.item;
   if (opts.prompt) return opts.prompt;
   const parts = [`Plan the delivery of this item: ${item.title ?? ""}`];
@@ -19,7 +19,7 @@ function request(ctx, opts, issue, found, frames) {
   if (brief) parts.push(READ, brief);
   else if (issue) parts.push(`Issue in the tracker: ${issue}`, UNREAD);
   if (item.description && String(item.description).trim() !== String(issue ?? "").trim()) parts.push(String(item.description));
-  const designs = designNote(frames);
+  const designs = designNote(frames, unread);
   if (designs) parts.push(designs);
   return inLanguage(ctx, parts.join("\n\n"));
 }
@@ -37,10 +37,11 @@ export default step({
     const fresh = !previous.session && !opts.prompt;
     const found = fresh ? await readIssue(ctx, opts, issue) : null;
     const links = fresh ? linksIn(object(found).description, commentsText(found), item.description) : [];
-    const frames = links.length > 0 ? await readDesigns(ctx, opts, links) : [];
+    const unread = [];
+    const frames = links.length > 0 ? await readDesigns(ctx, opts, links, unread) : [];
     const pictures = picturesOf(frames);
     const input = defined({
-      prompt: request(ctx, opts, issue, found, frames),
+      prompt: request(ctx, opts, issue, found, frames, unread),
       title: item.title,
       issue: issue ?? undefined,
       session: previous.session,
