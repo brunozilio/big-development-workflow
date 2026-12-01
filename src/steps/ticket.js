@@ -3,6 +3,7 @@ import { issue } from "../blocks.js";
 import { bindingOf } from "sdk/bindings.js";
 import { attempt, defined, effects, object, sourcesOf, unbound, waitOptions } from "workflows/steps/context.js";
 import { planOf } from "./context.js";
+import { keyPrefix } from "../statuses.js";
 
 const UNTRACKED = "No issue tracker is connected, so the item continues without an issue.";
 
@@ -106,11 +107,6 @@ async function requiredFields(ctx, opts, chosen, options) {
     const values = filled(fields, object(answer.values));
     if (values) return { ...given, ...values };
   }
-}
-
-function keyPrefix(key) {
-  const found = /^([A-Za-z][A-Za-z0-9_]*)-\d+$/.exec(String(key));
-  return found ? found[1] : null;
 }
 
 async function issueProject(ctx, opts, existing, options) {

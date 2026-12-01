@@ -1,4 +1,6 @@
 import { statusResolver } from "sdk";
+import { bindingOf } from "sdk/bindings.js";
+import { sourcesOf } from "workflows/steps/context.js";
 
 function statusObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -24,8 +26,42 @@ export function transitionArgs(value) {
 function untracked(item) {
   const found = statusObject(item);
   const application = statusObject(found.application);
-  const bound = statusObject(statusObject(application.bindings).tracker);
-  return Boolean(application.id) && !found.connection && !(bound.connection && bound.value);
+  return Boolean(application.id) && !found.connection && !boundTracker(item);
+}
+
+function boundTracker(item) {
+  return bindingOf(statusObject(statusObject(item).application), "tracker");
+}
+
+function statusSource(scope) {
+  return sourcesOf({ item: statusObject(scope.item) }, "issue")[0];
+}
+
+function statusOptions(scope) {
+  const item = statusObject(scope.item);
+  const connection = item.connection ?? statusSource(scope)?.connection ?? boundTracker(item)?.connection;
+  return connection ? { connection } : { optional: true };
+}
+
+export function keyPrefix(key) {
+  const found = /^([A-Za-z][A-Za-z0-9_]*)-\d+$/.exec(String(key));
+  return found ? found[1] : null;
+}
+
+async function soleProject(scope, options) {
+  try {
+    const listed = await scope.call("tracker", "projects", {}, options);
+    const keys = (Array.isArray(listed) ? listed : []).map((entry) => statusObject(entry).key ?? statusObject(entry).id).filter(Boolean);
+    return keys.length === 1 ? keys[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function statusProject(scope, issue, found, options) {
+  const item = statusObject(scope.item);
+  const known = found.project ?? (issue ? keyPrefix(issue) : null) ?? item.project ?? boundTracker(item)?.value;
+  return known ?? (await soleProject(scope, options));
 }
 
 async function quietStatus(work) {
@@ -40,7 +76,7 @@ function statusIssue(scope) {
   const item = statusObject(scope.item);
   if (item.issue) return String(item.issue);
   const provided = scope.provided("issue");
-  return provided ? String(provided) : null;
+  return provided ? String(provided) : (statusSource(scope)?.subject ?? null);
 }
 
 function statusByType(wanted, type) {
@@ -56,7 +92,7 @@ function statusIn(statuses, category) {
 
 export async function trackerStatus(scope, value) {
   const wanted = statusObject(value);
-  const options = { optional: true };
+  const options = statusOptions(scope);
   const issue = statusIssue(scope);
   if (!issue && untracked(scope.item)) return null;
   const found = issue ? await quietStatus(() => scope.call("tracker", "issue", { issue }, options)) : {};
@@ -64,8 +100,9 @@ export async function trackerStatus(scope, value) {
   const fixed = type ? statusByType(wanted, type) : null;
   if (fixed) return fixed;
   if (typeof wanted.category !== "string") return null;
-  const project = found.project ?? statusObject(scope.item).project;
-  const schema = await quietStatus(() => scope.call("tracker", "schema", project ? { project } : {}, options));
+  const project = await statusProject(scope, issue, found, options);
+  if (!project) return null;
+  const schema = await quietStatus(() => scope.call("tracker", "schema", { project }, options));
   const types = Array.isArray(schema.types) ? schema.types.map(plain) : [];
   const kind = types.find((entry) => sameStatus(entry.name, type)) ?? types.find((entry) => sameStatus(entry.name, schema.default)) ?? types[0];
   return statusIn(Array.isArray(statusObject(kind).statuses) ? kind.statuses : [], wanted.category);

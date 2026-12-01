@@ -92,7 +92,7 @@ describe("the default workflow", () => {
     showsTheReviewerAndAsksForPortuguese(asked);
     const created = calls(asked, "create_issue");
     expect(created).toHaveLength(1);
-    expect(created[0].args.args).toEqual({ title: "Corrigir x", description: "1. mudar x" });
+    expect(created[0].args.args).toEqual({ project: "T", title: "Corrigir x", description: "1. mudar x" });
     const developers = agentsNamed(asked, "developer");
     expect(developers).toHaveLength(3);
     expect(prompt(developers[0])).toContain("1. mudar x");

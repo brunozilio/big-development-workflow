@@ -12,12 +12,15 @@ const SCHEMA = {
 
 function scopeOf(item: Record<string, unknown>, answers: Record<string, unknown>, provided: Record<string, unknown> = {}) {
   const calls: string[] = [];
+  const sent: Record<string, unknown>[] = [];
   return {
     calls,
     item,
     provided: (name: string) => provided[name] ?? null,
-    async call(capability: string, action: string) {
+    sent,
+    async call(capability: string, action: string, args?: unknown, options?: unknown) {
       calls.push(`${capability}.${action}`);
+      sent.push({ action, args, options });
       return answers[`${capability}.${action}`] ?? {};
     },
   };
@@ -43,6 +46,35 @@ describe("the tracker names the status a step asks for by category or by issue t
     const unbound = scopeOf({ application: { id: "app", bindings: {} } }, {});
     expect(await trackerStatus(unbound, { category: "doing" })).toBeNull();
     expect(unbound.calls).toEqual([]);
+  });
+
+  test("the issue the item started from gives the project and the connection before any step provides it", async () => {
+    const sources = [{ kind: "issue", connection: "c-jira", subject: "OPS-25" }];
+    const scope = scopeOf({ sources }, { "tracker.issue": { type: "Task", project: "OPS" }, "tracker.schema": SCHEMA });
+    expect(await trackerStatus(scope, { category: "todo" })).toBe("A fazer");
+    expect(scope.sent).toEqual([
+      { action: "issue", args: { issue: "OPS-25" }, options: { connection: "c-jira" } },
+      { action: "schema", args: { project: "OPS" }, options: { connection: "c-jira" } },
+    ]);
+    const unread = scopeOf({ sources }, { "tracker.schema": SCHEMA });
+    expect(await trackerStatus(unread, { category: "todo" })).toBe("A fazer");
+    expect(unread.sent[1].args).toEqual({ project: "OPS" });
+  });
+
+  test("without an issue the application's project counts, then the only project there is", async () => {
+    const application = { id: "app", bindings: { tracker: { connection: "c", value: "APP" } } };
+    const bound = scopeOf({ application }, { "tracker.schema": SCHEMA });
+    expect(await trackerStatus(bound, { category: "todo" })).toBe("A fazer");
+    expect(bound.sent).toEqual([{ action: "schema", args: { project: "APP" }, options: { connection: "c" } }]);
+    const sole = scopeOf({}, { "tracker.projects": [{ key: "ONE" }], "tracker.schema": SCHEMA });
+    expect(await trackerStatus(sole, { category: "todo" })).toBe("A fazer");
+    expect(sole.sent[1].args).toEqual({ project: "ONE" });
+  });
+
+  test("with no project to ask for the schema is never read, so the step is not blocked", async () => {
+    const several = scopeOf({}, { "tracker.projects": [{ key: "ONE" }, { key: "TWO" }] });
+    expect(await trackerStatus(several, { category: "todo" })).toBeNull();
+    expect(several.calls).toEqual(["tracker.projects"]);
   });
 
   test("the transition asks by name or by category", () => {

@@ -134,6 +134,8 @@ export class Fake {
         return { merged: true, sha: "abc" };
       case "tracker.issue":
         return { ref: or(inner.issue), id: "10009", title: "x", status: "A fazer", url: "", type: "Tarefa" };
+      case "tracker.projects":
+        return [{ key: "T", name: "Time" }];
       case "tracker.schema":
         return SCHEMA;
       case "tests.create_case":
