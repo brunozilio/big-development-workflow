@@ -277,3 +277,30 @@ test("a merge that expects another head is refused by GitHub and nothing is dele
   expect(JSON.parse(http.sentTo("PUT", "/merge")[0].body ?? "null").sha).toBe("seen");
   expect(http.sentTo("DELETE", "/git/refs")).toHaveLength(0);
 });
+
+test("a thread opens again and takes a reply once", async () => {
+  const http = new FakeHttp()
+    .once("POST", "/graphql", 200, { data: { unresolveReviewThread: { thread: { id: "T1", isResolved: false } } } })
+    .once("POST", "/graphql", 200, { data: { node: { comments: { nodes: [{ id: "C1", body: "x" }] } } } })
+    .once("POST", "/graphql", 200, { data: { addPullRequestReviewThreadReply: { comment: { id: "C2" } } } });
+  expect(await call(http, "code.reopen_thread", { thread: "T1" })).toEqual({ thread: "T1", resolved: false });
+  expect(await call(http, "code.reply_thread", { thread: "T1", body: "Feito", pr: "acme/app#7" }, "k9")).toEqual({ id: "C2", thread: "T1", created: true });
+  const sent = bodyOf(http, 2).variables;
+  expect([sent.thread, carries(sent.body, "k9")]).toEqual(["T1", true]);
+  const again = new FakeHttp().once("POST", "/graphql", 200, { data: { node: { comments: { nodes: [{ id: "C2", body: marked("Feito", "k9") }] } } } });
+  expect(await call(again, "code.reply_thread", { thread: "T1", body: "Feito" }, "k9")).toEqual({ id: "C2", thread: "T1", created: false });
+});
+
+test("the review is drawn from the pull request, its files and its threads", async () => {
+  const thread = { id: "T1", isResolved: false, path: "a.rs", line: 2, comments: { nodes: [{ id: "C1", body: "x", createdAt: "2024-01-01T00:00:00Z", author: { login: "ana" } }] } };
+  const http = new FakeHttp()
+    .once("POST", "/graphql", 200, { data: { repository: { pullRequest: { reviewThreads: { nodes: [thread] } } } } })
+    .once("GET", "/repos/acme/app/pulls/7", 200, pull("open", null))
+    .once("GET", "/check-runs", 200, { check_runs: [] })
+    .once("GET", "/pulls/7/reviews", 200, [])
+    .once("GET", "/pulls/7/files", 200, [{ filename: "a.rs", status: "modified", additions: 1, deletions: 0, patch: "@@ -1 +1,2 @@\n a\n+b" }]);
+  const nodes = await call(http, "code.view", { pr: "acme/app#7", as: "review", waiting: true }, "");
+  expect(nodes.map((one) => one.kind)).toEqual(["title", "tabs", "fold"]);
+  expect(nodes[1].tabs[0].nodes.at(-1).files[0].threads[0]).toMatchObject({ id: "T1", line: 2, resolved: false });
+  expect((await failure(call(new FakeHttp(), "code.view", { pr: "acme/app#7", as: "x" }, ""))).kind).toBe("permanent");
+});

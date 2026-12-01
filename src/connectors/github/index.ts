@@ -5,6 +5,7 @@ import { LABELS } from "../labels.ts";
 import { api, get } from "./api.ts";
 import * as reviews from "./code.ts";
 import * as runs from "./pipelines.ts";
+import { changeView, runView } from "./view.ts";
 
 export { poll } from "./events.ts";
 export { events } from "./catalog.ts";
@@ -72,6 +73,9 @@ const ACTIONS: Record<string, (connection: any, args: Record<string, any>, key: 
   "code.review_comments": reviews.reviewComments,
   "code.submit_review": reviews.submitReview,
   "code.resolve_thread": reviews.resolveThread,
+  "code.reopen_thread": reviews.reopenThread,
+  "code.reply_thread": reviews.replyThread,
+  "code.view": changeView,
   "code.merge": reviews.merge,
   "code.repos": reviews.repos,
   "code.options": codeOptions,
@@ -80,6 +84,7 @@ const ACTIONS: Record<string, (connection: any, args: Record<string, any>, key: 
   "code.merge_branches": reviews.mergeBranches,
   "pipelines.runs": runs.runs,
   "pipelines.run": runs.run,
+  "pipelines.view": runView,
   "pipelines.job_log": runs.jobLog,
   "pipelines.pending_deployments": runs.pendingDeployments,
   "pipelines.review_deployment": runs.reviewDeployment,

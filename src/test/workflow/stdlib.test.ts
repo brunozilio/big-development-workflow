@@ -459,7 +459,7 @@ describe("the provisioning", () => {
 describe("the step views", () => {
   test("each step view is made of blocks", async () => {
     const workflow = await defaultWorkflow();
-    const view = (step: string, state: Json) => workflow.view(step, state);
+    const view = async (step: string, state: Json) => (await workflow.view(step, state)).map(({ native: _, ...block }: Json) => block);
     expect(await view("plan", { session: "s1" })).toEqual([{ type: "chat", session: "s1", composer: true }]);
     expect(await view("ticket", { issue: "T-1" })).toEqual([{ type: "issue", key: "T-1", capability: "tracker", comment: true }]);
     expect(await view("develop", { session: "s2" })).toEqual([{ type: "chat", session: "s2", composer: false }]);

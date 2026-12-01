@@ -105,6 +105,13 @@ test("an issue is read from the REST API with basic auth and its document become
   expect(sent.headers?.authorization).toBe(BASIC);
 });
 
+test("an issue is drawn for the phone with the box that comments on it", async () => {
+  const issue = { id: "10", key: "BIG-1", fields: { summary: "T", status: { name: "Feito" }, description: adf("corpo"), project: { key: "BIG" } } };
+  const nodes = await run(new FakeHttp().once("GET", "/issue/BIG-1", 200, issue), "tracker.view", { issue: "BIG-1", waiting: true });
+  expect(nodes[0]).toMatchObject({ kind: "title", text: "T", after: "BIG-1" });
+  expect(nodes.at(-1).nodes.at(-1).call).toEqual({ action: "tracker.comment", args: { issue: "BIG-1" } });
+});
+
 test("the last page of the enhanced search has no token and ends the search", async () => {
   const page = { isLast: true, issues: [{ id: "13", key: "BIG-3", self: `${API}/issue/13`, fields: { summary: "x", status: { name: "Feito" } } }] };
   const found = await run(new FakeHttp().once("POST", "/search/jql", 200, page), "tracker.search", { query: "login" });

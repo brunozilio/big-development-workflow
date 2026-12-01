@@ -71,7 +71,7 @@ function braced(line: string, keyword: string): { pairs: Pair[]; spec: string } 
   const pairs = names
     .split(",")
     .map((name) => name.trim())
-    .filter((name) => name !== "")
+    .filter((name) => name !== "" && !name.startsWith("type "))
     .map((name): Pair => {
       const at = name.indexOf(" as ");
       return at === -1 ? [name, name] : [name.slice(0, at), name.slice(at + 4)];
@@ -107,6 +107,7 @@ class Bundle {
     let body = "";
     const names: string[] = [];
     for (const line of source.split(/\r?\n/)) {
+      if (line.startsWith("import type ")) continue;
       const imported = braced(line, "import");
       const reexported = imported === null ? braced(line, "export") : null;
       const whole = imported === null && reexported === null ? defaulted(line) : null;

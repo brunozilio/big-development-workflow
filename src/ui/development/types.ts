@@ -26,6 +26,8 @@ export interface Comment {
   kind: 'comment' | 'approved' | 'changes';
   file?: string;
   line?: number;
+  thread?: string;
+  resolved?: boolean;
 }
 
 

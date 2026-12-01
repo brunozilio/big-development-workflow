@@ -101,6 +101,23 @@
       "expect": { "ok": { "thread": "T1", "resolved": true } }
     },
     {
+      "name": "opens a resolved review thread again",
+      "action": "code.reopen_thread",
+      "args": { "thread": "T1" },
+      "http": [{ "method": "POST", "url": "/graphql", "body": { "data": { "unresolveReviewThread": { "thread": { "id": "T1", "isResolved": false } } } } }],
+      "expect": { "ok": { "thread": "T1", "resolved": false } }
+    },
+    {
+      "name": "replies in a review thread",
+      "action": "code.reply_thread",
+      "args": { "thread": "T1", "body": "Done" },
+      "http": [
+        { "method": "POST", "url": "/graphql", "body": { "data": { "node": { "comments": { "nodes": [] } } } } },
+        { "method": "POST", "url": "/graphql", "body": { "data": { "addPullRequestReviewThreadReply": { "comment": { "id": "C2" } } } } }
+      ],
+      "expect": { "ok": { "id": "C2", "thread": "T1", "created": true } }
+    },
+    {
       "name": "a graphql error is a permanent failure",
       "action": "code.resolve_thread",
       "args": { "thread": "T1" },

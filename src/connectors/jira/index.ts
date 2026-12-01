@@ -1,3 +1,5 @@
+import { issueNodes } from "../../native/issue.ts";
+import { issueShape } from "../../ui/development/raw.ts";
 import {
   type ConfigSchema,
   type Creds,
@@ -129,6 +131,8 @@ export function call({ action, args, creds, idempotencyKey }: Input, ctx) {
       return createIssue(api, args, idempotencyKey);
     case "tracker.issue":
       return issue(api, text(args, "issue"));
+    case "tracker.view":
+      return issueNodes(issueShape(issue(api, text(args, "issue"))), "Jira");
     case "tracker.comment":
       return comment(api, text(args, "issue"), text(args, "body"), idempotencyKey);
     case "tracker.statuses":

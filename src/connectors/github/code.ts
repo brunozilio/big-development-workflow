@@ -13,6 +13,10 @@ const THREADS =
   "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{id isResolved isOutdated path line comments(first:50){nodes{id body createdAt author{login}}}}}}}}";
 const RESOLVE = "mutation($thread:ID!){resolveReviewThread(input:{threadId:$thread}){thread{id isResolved}}}";
 
+const REOPEN = "mutation($thread:ID!){unresolveReviewThread(input:{threadId:$thread}){thread{id isResolved}}}";
+const REPLIES = "query($thread:ID!){node(id:$thread){... on PullRequestReviewThread{comments(last:50){nodes{id body}}}}}";
+const REPLY = "mutation($thread:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$thread,body:$body}){comment{id}}}";
+
 const isMerged = (pull: any) => pull?.merged === true || (pull?.merged_at !== undefined && pull?.merged_at !== null);
 
 const permanentWith = (error: unknown, text: string) =>
@@ -186,6 +190,25 @@ export function resolveThread(api: Api, args: Args) {
   const data = graphql(api, RESOLVE, { thread });
   const resolved = data?.resolveReviewThread?.thread?.isResolved;
   return { thread, resolved: typeof resolved === "boolean" ? resolved : true };
+}
+
+export function reopenThread(api: Api, args: Args) {
+  const thread = text(args, "thread");
+  const data = graphql(api, REOPEN, { thread });
+  const resolved = data?.unresolveReviewThread?.thread?.isResolved;
+  return { thread, resolved: typeof resolved === "boolean" ? resolved : false };
+}
+
+export function replyThread(api: Api, args: Args, key: string) {
+  const thread = text(args, "thread");
+  const body = text(args, "body");
+  if (key !== "") {
+    const said = listIn(graphql(api, REPLIES, { thread })?.node?.comments?.nodes);
+    const found = said.find((one) => carries(api.command, typeof one?.body === "string" ? one.body : "", key));
+    if (found) return { id: textOf(found, ["id"]), thread, created: false };
+  }
+  const data = graphql(api, REPLY, { thread, body: marked(api.command, body, key) });
+  return { id: textOf(data, ["addPullRequestReviewThreadReply", "comment", "id"]), thread, created: true };
 }
 
 function mergeMethod(method: string | undefined): string {
