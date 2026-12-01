@@ -29,6 +29,7 @@ export const spec = {
     "Agent",
     "SendMessage",
     "ListSessions",
+    "SteerWorkflow",
     "ScheduleWakeup",
     "REPL",
     "ToolSearch",

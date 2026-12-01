@@ -24,6 +24,7 @@ export const spec = {
     "Agent",
     "SendMessage",
     "ListSessions",
+    "SteerWorkflow",
     "ToolSearch",
     "ListMcpResources",
     "ReadMcpResource",
