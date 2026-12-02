@@ -359,7 +359,7 @@ const MOST_PICTURES = 3;
 
 export const DESIGNED = "These designs are linked from the item and were read for you from the design tool. Use their texts and structure as the source of truth for the screens.";
 
-export const PICTURED = "The rendered screens are attached as images, in the same order.";
+export const PICTURED = "The rendered screens are attached as images, in the same order. An image can be an older preview: where it disagrees with the texts, the texts are current.";
 
 export function picturesOf(frames) {
   return frames

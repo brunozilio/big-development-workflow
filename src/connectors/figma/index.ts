@@ -123,11 +123,11 @@ function rendered(api: Api, link: Link): string | null {
   return typeof image === "string" ? image : null;
 }
 
-function picture(api: Api, image: string | null) {
+function picture(api: Api, image: string | null, headers: Record<string, string> = {}) {
   if (!image) return null;
   let data = "";
   try {
-    const answer = send(api.ctx, { method: "GET", url: image, binary: true });
+    const answer = send(api.ctx, { method: "GET", url: image, headers, binary: true });
     data = answer.status === 200 ? (answer.base64 ?? "") : "";
   } catch {
     return null;
@@ -142,6 +142,11 @@ function metadata(api: Api, file: string) {
   return json(checked(answer))?.meta ?? {};
 }
 
+function preview(api: Api, link: Link): string {
+  const node = link.node ? `node-id=${encodeURIComponent(link.node.replace(/:/g, "-"))}&` : "";
+  return `${base(api.ctx)}/file/${link.file}/thumbnail?${node}in-better-link-exp=true`;
+}
+
 function opened(api: Api, session: Session, link: Link, url: string) {
   const file = String(metadata(api, link.file).name ?? "");
   const node = link.node ? guidOf(link.node) : null;
@@ -152,7 +157,8 @@ function opened(api: Api, session: Session, link: Link, url: string) {
   const texts: string[] = [];
   walk(root, 0, lines, texts);
   const ref = link.node ? `${link.file}:${link.node}` : link.file;
-  return { ref, name: root.name, file, url, texts, outline: lines.join("\n"), image: null, picture: null };
+  const image = preview(api, link);
+  return { ref, name: root.name, file, url, texts, outline: lines.join("\n"), image, picture: picture(api, image, api.headers) };
 }
 
 export function frame(api: Api, url: string) {

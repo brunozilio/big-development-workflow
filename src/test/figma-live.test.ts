@@ -109,7 +109,11 @@ function server(frames: unknown[]) {
   return { seen, socket };
 }
 
-async function read(frames: unknown[], url: string, http = new FakeHttp().once("GET", "/api/file_metadata/AbC123", 200, { meta: { name: "App" } })) {
+const PNG = "iVBORw0KGgo=";
+const served = () =>
+  new FakeHttp().once("GET", "/api/file_metadata/AbC123", 200, { meta: { name: "App" } }).respond("GET", "/file/AbC123/thumbnail", { status: 200, base64: PNG });
+
+async function read(frames: unknown[], url: string, http = served()) {
   const { seen, socket } = server(frames);
   const loaded = await connector("figma", { http, creds: SESSION, socket });
   return { seen, http, answer: checkedCall(loaded, "design.frame", { url }) };
@@ -120,12 +124,15 @@ const whole = [...JOINING, said({ type: "NODE_CHANGES", nodeChanges: NODES }), s
 test("a session reads the frame with the texts each instance shows", async () => {
   const { seen, http, answer } = await read(whole, `${URL}?node-id=12-34`);
   const found = await answer;
-  expect([found.ref, found.name, found.file, found.picture]).toEqual(["AbC123:12:34", "Cadastro", "App", null]);
+  expect([found.ref, found.name, found.file]).toEqual(["AbC123:12:34", "Cadastro", "App"]);
+  expect(found.image).toBe("https://www.figma.com/file/AbC123/thumbnail?node-id=12-34&in-better-link-exp=true");
+  expect(found.picture).toEqual({ media_type: "image/png", data: PNG });
   expect(found.texts).toEqual(["Atenção: limitação", "Seu CPF", "por fora", "seta", "Enviar", "Pela coleção", "Id antigo"]);
   expect(found.outline.split("\n").slice(0, 3)).toEqual(["- Cadastro (frame)", "  - Título (text): Atenção: limitação", "  - Campo (instance)"]);
   expect(seen.opened[0].url).toStartWith("wss://www.figma.com/api/multiplayer/AbC123?role=viewer&");
   expect(seen.opened[0].headers.cookie).toBe("figma.session=s1");
-  expect(http.sent.map((request) => request.url)).toEqual(["https://www.figma.com/api/file_metadata/AbC123"]);
+  expect(http.sent.map((request) => request.url)).toEqual(["https://www.figma.com/api/file_metadata/AbC123", found.image]);
+  expect(http.sent.every((request) => request.headers?.cookie === "figma.session=s1")).toBe(true);
   expect(seen.closed).toBe(1);
 });
 
@@ -142,6 +149,7 @@ test("a link without a node shows the pages", async () => {
   const found = await answer;
   expect(found.ref).toBe("AbC123");
   expect(found.outline).toStartWith("- Document (document)\n  - Página (canvas)");
+  expect(found.image).toBe("https://www.figma.com/file/AbC123/thumbnail?in-better-link-exp=true");
 });
 
 test("what keeps the design from being read is told", async () => {
@@ -150,6 +158,9 @@ test("what keeps the design from being read is told", async () => {
     return { ...(await failure(answer)), message: (await failure(answer)).message, closed: seen.closed };
   };
   expect((await told(whole)).message).toContain("has no node 7:7");
+  const unpictured = new FakeHttp().once("GET", "/api/file_metadata/AbC123", 200, { meta: { name: "App" } }).respond("GET", "/thumbnail", { status: 404 });
+  const { answer } = await read(whole, `${URL}?node-id=12-34`, unpictured);
+  expect((await answer).picture).toBeNull();
   expect((await told([opening, said({ type: "NOTIFY_SHOULD_UPGRADE" })])).message).toContain("newer version");
   const cut = await told(JOINING);
   expect([cut.kind, cut.closed]).toEqual(["permanent", 1]);
