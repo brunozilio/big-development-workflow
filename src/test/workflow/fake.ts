@@ -7,7 +7,7 @@ const STATUSES = [
   { name: "REF. NEGÓCIO IN", category: "todo" },
   { name: "REF. NEGÓCIO OUT", category: "todo" },
   { name: "REF. TÉCNICO IN", category: "todo" },
-  { name: "REF TÉCNICO OUT", category: "todo" },
+  { name: "REF. TÉCNICO OUT", category: "todo" },
   { name: "PRONTO DELIVERY", category: "todo" },
   { name: "DESENVOLVIMENTO IN", category: "doing" },
   { name: "DESENVOLVIMENTO OUT", category: "doing" },
