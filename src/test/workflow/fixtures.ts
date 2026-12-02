@@ -120,12 +120,30 @@ export default workflow({
 });
 `;
 
+export const CASES_APPROVE = `
+import { workflow } from "sdk";
+import { cases, checks } from "../steps/index.js";
+export default workflow({
+  name: "casos-aprovados",
+  steps: [cases({ agent: "tester", project: "T" }), checks({ commands: [], tester: "tester", project: "T" })],
+});
+`;
+
 export const CASES_THEN_CHECKS = `
 import { workflow } from "sdk";
 import { cases, checks } from "../steps/index.js";
 export default workflow({
   name: "casos",
-  steps: [cases({ approve: "auto" }), checks({ commands: [], tester: "tester" })],
+  steps: [cases({ approve: "auto", project: "T" }), checks({ commands: [], tester: "tester", project: "T" })],
+});
+`;
+
+export const ONLY_DEVELOP = `
+import { workflow } from "sdk";
+import { develop } from "../steps/index.js";
+export default workflow({
+  name: "so-develop",
+  steps: [develop({ agent: "developer" })],
 });
 `;
 
@@ -138,6 +156,81 @@ export default workflow({
     const done = await ticket(ctx, {});
     return { outcome: done.outcome, data: done.data };
   },
+});
+`;
+
+export const WITH_PROVISION = `
+import { workflow } from "sdk";
+import { plan, ticket, bootstrap, develop, checks, provision, merge } from "../steps/index.js";
+export default workflow({
+  name: "com-infra",
+  statuses: ["A fazer", "Fazendo", "Feito"],
+  steps: [
+    plan({ agent: "planner" }),
+    ticket({ subtasks: true }),
+    bootstrap(),
+    develop({ agent: "developer", sources: { bootstrap: "bootstrap" } }),
+    checks({ sources: { bootstrap: "bootstrap" }, tester: false, onFail: "develop", retries: 1 }),
+    provision(),
+    merge({ sources: { pr: "bootstrap" }, method: "squash" }),
+  ],
+});
+`;
+
+export const WITH_SCAN = `
+import { workflow } from "sdk";
+import { plan, ticket, bootstrap, develop, checks, quality, security, merge } from "../steps/index.js";
+export default workflow({
+  name: "com-scan",
+  statuses: ["A fazer", "Fazendo", "Feito"],
+  steps: [
+    plan({ agent: "planner" }),
+    ticket(),
+    bootstrap(),
+    develop({ agent: "developer", sources: { bootstrap: "bootstrap" } }),
+    checks({ sources: { bootstrap: "bootstrap" }, onFail: "develop", retries: 1 }),
+    quality({ sources: { pr: "bootstrap" } }),
+    security({ sources: { pr: "bootstrap" } }),
+    merge({ sources: { pr: "bootstrap" }, method: "squash" }),
+  ],
+});
+`;
+
+export const WITH_AGENT_REVIEW = `
+import { workflow } from "sdk";
+import { plan, ticket, bootstrap, develop, checks, readyPr, review, merge } from "../steps/index.js";
+export default workflow({
+  name: "com-revisor",
+  statuses: ["A fazer", "Fazendo", "Feito"],
+  steps: [
+    plan({ agent: "planner" }),
+    ticket(),
+    bootstrap(),
+    develop({ agent: "developer", sources: { bootstrap: "bootstrap" } }),
+    checks({ sources: { bootstrap: "bootstrap" }, onFail: "develop", retries: 1 }),
+    readyPr({ sources: { pr: "bootstrap" } }),
+    review({ agent: "reviewer", sources: { pr: "bootstrap" }, onChanges: "develop" }),
+    merge({ sources: { pr: "bootstrap" }, method: "squash" }),
+  ],
+});
+`;
+
+export const PLAN_BEFORE_TICKET = `
+import { workflow } from "sdk";
+import { plan, ticket, bootstrap, develop, checks, readyPr, review, merge } from "../steps/index.js";
+export default workflow({
+  name: "plano-primeiro",
+  statuses: ["A fazer", "Fazendo", "Feito"],
+  steps: [
+    plan({ agent: "planner" }),
+    ticket({ subtasks: true }),
+    bootstrap(),
+    develop({ agent: "developer", sources: { bootstrap: "bootstrap" }, status: { category: "doing" }, subtaskDoing: { category: "doing" }, subtaskDone: { category: "done" } }),
+    checks({ sources: { bootstrap: "bootstrap" }, onFail: "develop", retries: 1 }),
+    readyPr({ sources: { pr: "bootstrap" } }),
+    review({ agent: false, sources: { pr: "bootstrap" }, onChanges: "develop" }),
+    merge({ sources: { pr: "bootstrap" }, method: "squash" }),
+  ],
 });
 `;
 

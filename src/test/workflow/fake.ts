@@ -77,13 +77,17 @@ const PR = {
 
 export class Fake {
   rejectDeploy = false;
+  rejectAccept = false;
+  acceptRejected = false;
+  quickReviews = false;
   lintRuns = 0;
+  lintByRepo = new Map<string, number>();
   ciRuns = 0;
   reviews = 0;
   promotePr = 0;
   manualForms = 0;
 
-  constructor(given: Partial<Pick<Fake, "rejectDeploy" | "reviews">> = {}) {
+  constructor(given: Partial<Pick<Fake, "rejectDeploy" | "rejectAccept" | "reviews">> = {}) {
     Object.assign(this, given);
   }
 
@@ -104,6 +108,8 @@ export class Fake {
         return undefined;
       case "status.set":
         return null;
+      case "impediment.set":
+        return null;
       default:
         return null;
     }
@@ -113,8 +119,14 @@ export class Fake {
     const command = String(args?.command ?? "");
     if (command.includes("git ")) return { code: 0, output: "", stdout: "", stderr: "" };
     const lint = command === "lint";
-    if (lint) this.lintRuns += 1;
-    const failing = lint && this.lintRuns === 1;
+    let failing = false;
+    if (lint) {
+      this.lintRuns += 1;
+      const repo = String(args?.repository ?? "");
+      const runs = (this.lintByRepo.get(repo) ?? 0) + 1;
+      this.lintByRepo.set(repo, runs);
+      failing = runs === 1;
+    }
     const output = failing ? "lint: erro em src/a.rs" : "ok";
     return { code: failing ? 1 : 0, output, stdout: output, stderr: "" };
   }
@@ -162,7 +174,7 @@ export class Fake {
       case "code.merge":
         return { merged: true, sha: "abc" };
       case "tracker.issue":
-        return { ref: or(inner.issue), id: "10009", title: "x", status: "DESENVOLVIMENTO IN", url: "", type: "Tarefa" };
+        return { ref: or(inner.issue), id: "10009", issue_id: "10009", title: "x", status: "DESENVOLVIMENTO IN", url: "", type: "Tarefa" };
       case "tracker.projects":
         return [{ key: "T", name: "Time" }];
       case "tracker.schema":
@@ -179,6 +191,8 @@ export class Fake {
         return { ref: or(inner.cycle) };
       case "tests.cases":
         return [];
+      case "code.files_diff":
+        return [{ path: "src/a.rs" }];
       default:
         return { ok: true };
     }
@@ -195,10 +209,16 @@ export class Fake {
     const buttons: Json[] = view.flatMap((block) => (Array.isArray(block?.buttons) ? block.buttons : []));
     const offers = (id: string) => buttons.some((button) => button?.id === id);
     if (offers("start_tests")) return { action: "start_tests", values: {}, by: "ana" };
-    if (offers("accept")) return { action: "accept", values: {}, by: "ana" };
+    if (offers("accept")) {
+      if (this.rejectAccept && !this.acceptRejected) {
+        this.acceptRejected = true;
+        return { action: "reject", values: { reason: "não atende o critério" }, by: "ana" };
+      }
+      return { action: "accept", values: {}, by: "ana" };
+    }
     if (has("review")) {
       this.reviews += 1;
-      if (this.reviews === 1) return { action: "request_changes", values: { body: "faltou teste" }, by: "ana" };
+      if (!this.quickReviews && this.reviews === 1) return { action: "request_changes", values: { body: "faltou teste" }, by: "ana" };
       return { action: "approve", values: {}, by: "ana" };
     }
     if (has("merge")) return { action: "merge", values: { method: "squash" }, by: "ana" };
@@ -220,6 +240,11 @@ const tracker = () => ({ connection: "cj", value: "T", capabilities: ["tracker"]
 
 const tests = () => ({ connection: "cz", value: "T", capabilities: ["tests"] });
 
+export function bareApplication(overrides: Json = {}): Json {
+  const base = item(null).application;
+  return { id: base.id, name: base.name, repositories: base.repositories, ...overrides };
+}
+
 export function item(issue: Json): Json {
   return {
     id: "i1",
@@ -234,7 +259,7 @@ export function item(issue: Json): Json {
     application: {
       id: "app",
       name: "App",
-      bindings: { tracker: tracker() },
+      bindings: { tracker: tracker(), tests: tests() },
       repositories: [{ id: "r", directory: "/src", bindings: { code: coded("acme/web"), tests: tests() }, run: "bun dev", verify: ["lint", "test"] }],
     },
     git: { r: { head: "T-9", base: "develop", method: "squash", promote: [{ from: "develop", into: "release", method: "merge" }] } },
