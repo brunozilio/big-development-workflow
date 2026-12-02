@@ -25,7 +25,7 @@ function upload(api: Api, key: string, file: Wanted) {
 
 export function attach(api: Api, args: Record<string, unknown>) {
   const key = jqlKey(text(args, "issue"));
-  const present = new Set(issue(api, key).attachments.map((found) => found.name));
+  const present = new Set(issue(api, key, false).attachments.map((found) => found.name));
   const attached: string[] = [];
   const skipped: string[] = [];
   for (const file of listOf(args, "files")) {

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 
-import { failure } from "../connector.ts";
+import { FakeHttp, checkedCall, connector, failure } from "../connector.ts";
 import { session } from "./fake.ts";
-import { DEFAULT_FLAG_FIELD, call } from "./setup.ts";
+import { CREDS, DEFAULT_FLAG_FIELD, call } from "./setup.ts";
 
 const status = (id: string, name: string, category: string) => ({ id, name, statusCategory: { key: category } });
 
@@ -200,4 +200,31 @@ test("a transition that is already in the category changes nothing", async () =>
   const fake = session([{ fields: { status: status("7", "Corrigindo", "indeterminate") } }]);
   const answer = await call(fake, "tracker.transition", { issue: "BIG-1", category: "doing" }, "k");
   expect(answer).toEqual({ ref: "BIG-1", status: "Corrigindo", changed: false });
+});
+
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+test("an image attachment is downloaded from the short-lived link and a document stays a name", async () => {
+  const issue = {
+    key: "BIG-1",
+    fields: {
+      summary: "T",
+      status: { name: "Fazendo" },
+      attachment: [
+        { id: "9", filename: "tela.png", mimeType: "image/png", size: 8 },
+        { id: "10", filename: "notas.pdf", mimeType: "application/pdf", size: 4 },
+      ],
+    },
+  };
+  const fake = session([issue, { downloadUrl: "https://files.example/tela.png" }]).knowing(["downloadJiraIssueAttachment"]);
+  const http = new FakeHttp().respond("GET", "https://files.example/tela.png", { status: 200, base64: PIXEL, body: "" });
+  const loaded = await connector("jira", { mcp: fake.mcp, http, creds: CREDS });
+  const read = await checkedCall(loaded, "tracker.issue", { issue: "BIG-1" });
+  expect(read.attachments.map((file: { name: string; picture: unknown }) => [file.name, file.picture])).toEqual([
+    ["tela.png", { media_type: "image/png", data: PIXEL }],
+    ["notas.pdf", null],
+  ]);
+  expect(fake.calls[1].args).toMatchObject({ name: "downloadJiraIssueAttachment", inputs: { attachmentId: "9" } });
+  expect(http.sent[0].binary).toBe(true);
+  expect(http.sent[0].headers?.authorization).toBeUndefined();
 });

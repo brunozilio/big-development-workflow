@@ -1,7 +1,7 @@
 import { step, chat, markdown } from "sdk";
 import { transitionArgs } from "../statuses.js";
 import { agentOptions, attempt, defined, effects, feedbackText, inLanguage, object, source, summaryLine } from "workflows/steps/context.js";
-import { branchOf, codeOptions, designNote, issueOf, picturesOf, planOf, pullRequestsOf, readDesigns, trackerOptions } from "./context.js";
+import { branchOf, bundled, codeOptions, designNote, issueOf, planOf, pullRequestsOf, readDesigns, readIssue, shotNames, trackerOptions } from "./context.js";
 
 const IDLE = "Nothing to fix: the pull request has no pending review comments or reported failures.";
 
@@ -36,10 +36,12 @@ function shown(s) {
   return s.idle ? [markdown(s.idle)] : [];
 }
 
-function request(ctx, plan, issue, feedback, frames) {
+function request(ctx, plan, issue, feedback, frames, found) {
   const item = ctx.item;
   const parts = [`Implement the item: ${plan.title || item.title || ""}`];
   if (issue) parts.push(`Issue: ${issue}`);
+  const names = shotNames(found);
+  if (names.length > 0) parts.push(`The issue's image attachments are attached as images, in this order: ${names.join(", ")}.`);
   if (plan.text) parts.push(`## Approved plan\n\n${plan.text}`);
   const designs = designNote(frames);
   if (designs) parts.push(designs);
@@ -128,11 +130,13 @@ export default step({
     if (opts.feedbackOnly && !feedback) return ctx.skip({ idle: IDLE });
     const previous = object(ctx.output(ctx.step));
     const branch = opts.branch ?? previous.branch ?? branchOf(ctx, opts);
-    const links = previous.session || opts.prompt ? [] : plan.designs;
+    const fresh = !previous.session && !opts.prompt;
+    const found = fresh ? await readIssue(ctx, opts, issue) : null;
+    const links = fresh ? plan.designs : [];
     const frames = links.length > 0 ? await readDesigns(ctx, opts, links) : [];
-    const pictures = picturesOf(frames);
+    const pictures = bundled(found, frames).images;
     const input = defined({
-      prompt: opts.prompt ?? request(ctx, plan, issue, feedback, frames),
+      prompt: opts.prompt ?? request(ctx, plan, issue, feedback, frames, found),
       plan: plan.text,
       issue,
       feedback,

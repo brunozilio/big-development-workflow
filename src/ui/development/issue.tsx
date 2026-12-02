@@ -30,8 +30,8 @@ function Attachments({ issue }: { issue: IssueData }) {
           const image = /\.(png|jpe?g|gif|webp)$/i.test(a.name)
           return (
             <motion.a key={a.name} href={a.url} target="_blank" rel="noreferrer" layout transition={tween} className="group relative overflow-hidden rounded-card bg-surface text-left shadow-card transition-shadow duration-150 ease-out hover:shadow-pop">
-              <div className={cn('flex h-24 items-center justify-center', image ? 'mesh-blue' : 'bg-inset')}>
-                {image ? <Icon name="image" size={26} className="text-white drop-shadow" /> : <Icon name="file" size={26} className="text-faint" />}
+              <div className={cn('flex h-24 items-center justify-center', image && !a.picture ? 'mesh-blue' : 'bg-inset')}>
+                {a.picture ? <img src={`data:${a.picture.media_type};base64,${a.picture.data}`} alt={a.name} className="h-24 w-full object-cover" /> : image ? <Icon name="image" size={26} className="text-white drop-shadow" /> : <Icon name="file" size={26} className="text-faint" />}
               </div>
               <div className="px-3 py-2.5">
                 <p className="truncate text-sm font-medium text-fg" title={a.name}>{a.name}</p>

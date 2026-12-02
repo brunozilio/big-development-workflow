@@ -1,6 +1,6 @@
 import { step, chat } from "sdk";
 import { agentOptions, defined, inLanguage, languageOf, object } from "workflows/steps/context.js";
-import { designNote, issueBrief, issueOf, linksIn, parsePlan, picturesOf, readDesigns, readIssue } from "./context.js";
+import { bundled, designNote, issueBrief, issueOf, linksIn, parsePlan, readDesigns, readIssue, shotNames } from "./context.js";
 
 const UNREAD = "The issue could not be read from the tracker. Read it with your tracker tools before planning, and ask only what the issue does not answer.";
 
@@ -18,6 +18,8 @@ function request(ctx, opts, issue, found, frames, unread) {
   const brief = issueBrief(found);
   if (brief) parts.push(READ, brief);
   else if (issue) parts.push(`Issue in the tracker: ${issue}`, UNREAD);
+  const names = shotNames(found);
+  if (names.length > 0) parts.push(`The issue's image attachments are attached as images, in this order: ${names.join(", ")}.`);
   if (item.description && String(item.description).trim() !== String(issue ?? "").trim()) parts.push(String(item.description));
   const designs = designNote(frames, unread);
   if (designs) parts.push(designs);
@@ -39,7 +41,7 @@ export default step({
     const links = fresh ? linksIn(object(found).description, commentsText(found), item.description) : [];
     const unread = [];
     const frames = links.length > 0 ? await readDesigns(ctx, opts, links, unread) : [];
-    const pictures = picturesOf(frames);
+    const pictures = bundled(found, frames).images;
     const input = defined({
       prompt: request(ctx, opts, issue, found, frames, unread),
       title: item.title,

@@ -207,7 +207,7 @@ export interface IssueData {
   parent?: string | null;
   assignee: Person | null;
   description: string;
-  attachments: { name: string; size: string; url?: string }[];
+  attachments: { name: string; size: string; url?: string; picture?: { media_type: string; data: string } }[];
   subtasks: { key: string; title: string; done: boolean; byAgent: boolean; type?: string | null }[];
   comments: Comment[];
 }

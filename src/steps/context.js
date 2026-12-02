@@ -321,7 +321,40 @@ export function issueBrief(found) {
   if (subtasks.length > 0) parts.push(`### Subtasks\n\n${subtasks.join("\n")}`);
   const comments = commentLines(issue);
   if (comments.length > 0) parts.push(`### Comments\n\n${comments.join("\n\n")}`);
+  const attachments = listed(issue.attachments).map((file) => `- ${String(file.name ?? "").trim()}`).filter((line) => line !== "-");
+  if (attachments.length > 0) parts.push(`### Attachments\n\n${attachments.join("\n")}`);
   return parts.filter(Boolean).join("\n\n");
+}
+
+const MOST_PICTURES = 3;
+
+function pictured(file) {
+  const picture = object(file.picture);
+  return typeof picture.media_type === "string" && typeof picture.data === "string" && picture.data !== "";
+}
+
+export function shotNames(found) {
+  return listed(object(found).attachments)
+    .filter(pictured)
+    .map((file) => String(file.name ?? ""))
+    .filter((name) => name !== "")
+    .slice(0, MOST_PICTURES);
+}
+
+export function shotsOf(found) {
+  return listed(object(found).attachments)
+    .filter(pictured)
+    .slice(0, MOST_PICTURES)
+    .map((file) => {
+      const picture = object(file.picture);
+      return { media_type: picture.media_type, data: picture.data };
+    });
+}
+
+export function bundled(found, frames) {
+  const shots = shotsOf(found);
+  const screens = picturesOf(frames).slice(0, Math.max(0, MOST_PICTURES - shots.length));
+  return { images: [...shots, ...screens] };
 }
 
 export async function readIssue(ctx, opts, issue) {
@@ -354,8 +387,6 @@ export async function readDesigns(ctx, opts, links, unread = []) {
   }
   return read;
 }
-
-const MOST_PICTURES = 3;
 
 export const DESIGNED = "These designs are linked from the item and were read for you from the design tool. Use their texts and structure as the source of truth for the screens.";
 

@@ -98,6 +98,23 @@ describe("the plan and develop steps read what the item links", () => {
   });
 });
 
+test("planning sees the image attachments on the issue", async () => {
+  const issue = {
+    ref: "FIRP-9",
+    title: "Tooltip",
+    description: "Veja a tela.",
+    attachments: [{ name: "tela.png", picture: { media_type: "image/png", data: PNG } }, { name: "notas.pdf" }],
+  };
+  const { asked } = await drive(await load("workflows/planned.ts", PLANNED), { id: "i1", title: "FIRP-9", issue: "FIRP-9" }, provider(issue, {}));
+  const planner = asked.find((command) => command.kind === "agent");
+  const text = prompt(planner);
+  expect(text).toContain("### Attachments");
+  expect(text).toContain("- tela.png");
+  expect(text).toContain("- notas.pdf");
+  expect(text).toContain("attached as images, in this order: tela.png");
+  expect(images(planner).map((image) => image.media_type)).toEqual(["image/png"]);
+});
+
 describe("the shipped dev workflows", () => {
   test("deliver the pull request kind their package declares", async () => {
     for (const name of ["default", "pull-request", "security"]) {

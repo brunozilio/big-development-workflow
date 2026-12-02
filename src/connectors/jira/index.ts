@@ -132,7 +132,7 @@ export function call({ action, args, creds, idempotencyKey }: Input, ctx) {
     case "tracker.issue":
       return issue(api, text(args, "issue"));
     case "tracker.view":
-      return issueNodes(issueShape(issue(api, text(args, "issue"))), "Jira");
+      return issueNodes(issueShape(issue(api, text(args, "issue"), false)), "Jira");
     case "tracker.comment":
       return comment(api, text(args, "issue"), text(args, "body"), idempotencyKey);
     case "tracker.statuses":

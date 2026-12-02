@@ -37,7 +37,14 @@ export function issueShape(raw: unknown): IssueData {
     parent: opt(r.parent),
     assignee: r.assignee === null || r.assignee === undefined ? null : person(r.assignee),
     description: text(r.description),
-    attachments: listed(r, 'attachments').map((f) => ({ name: text(obj(f).name), size: text(obj(f).size), url: opt(obj(f).url) ?? undefined })),
+    attachments: listed(r, 'attachments').map((f) => {
+      const file = obj(f)
+      const shot = obj(file.picture)
+      const media = text(shot.media_type)
+      const data = text(shot.data)
+      const picture = media.startsWith('image/') && data !== '' ? { media_type: media, data } : null
+      return { name: text(file.name), size: text(file.size), url: opt(file.url) ?? undefined, ...(picture ? { picture } : {}) }
+    }),
     subtasks: listed(r, 'subtasks').map((task) => {
       const t = obj(task)
       return { key: text(t.ref), title: text(t.title), done: t.done === true, byAgent: false, type: opt(t.type) }

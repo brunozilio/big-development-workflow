@@ -53,6 +53,12 @@ test("code, quotes, rules and marks read as markdown", () => {
   expect(adfToMarkdown(document(blocks))).toBe("```rust\nfn main() {}\n```\n\n> citado\n\n---\n\n`cargo test` **[PR](https://g/1)** *ok*");
 });
 
+test("an image embedded in the description stays as a markdown image", () => {
+  const blocks = [{ type: "mediaSingle", content: [{ type: "media", attrs: { alt: "tela", id: "abc" } }] }];
+  expect(adfToMarkdown(document(blocks))).toBe("![tela]");
+  expect(adfToMarkdown({ type: "media", attrs: {} })).toBe("![image]");
+});
+
 test("mentions and unknown nodes read as text", () => {
   const blocks = [
     { type: "paragraph", content: [{ type: "mention", attrs: { id: "1", text: "@Ana" } }, { type: "text", text: " veja" }] },

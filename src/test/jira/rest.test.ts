@@ -93,6 +93,8 @@ test("a site without a tenant or a refused credential fails the service account 
   expect(refused.message).toContain("read:jira-work and write:jira-work");
 });
 
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 test("an issue is read from the REST API with basic auth and its document becomes markdown", async () => {
   const issue = { id: "10", key: "BIG-1", fields: { summary: "T", status: { name: "Feito" }, description: adf("corpo"), project: { key: "BIG" } } };
   const http = new FakeHttp().once("GET", "/issue/BIG-1", 200, issue);
@@ -103,6 +105,31 @@ test("an issue is read from the REST API with basic auth and its document become
   expect(sent.url.startsWith(`${API}/issue/BIG-1?fields=summary%2Cproject%2Cdescription`)).toBe(true);
   expect(sent.url.endsWith(`%2C${DEFAULT_FLAG_FIELD}`)).toBe(true);
   expect(sent.headers?.authorization).toBe(BASIC);
+});
+
+test("a service account reads an image attachment with basic auth and leaves other files as names", async () => {
+  const issue = {
+    id: "10",
+    key: "BIG-1",
+    fields: {
+      summary: "T",
+      status: { name: "Feito" },
+      attachment: [
+        { id: "9", filename: "tela.png", mimeType: "image/png", size: 8, content: `${API}/attachment/content/9` },
+        { id: "10", filename: "notas.pdf", mimeType: "application/pdf", size: 4, content: `${API}/attachment/content/10` },
+      ],
+    },
+  };
+  const http = new FakeHttp().once("GET", "/issue/BIG-1", 200, issue).respond("GET", "/attachment/content/9", { status: 200, base64: PIXEL, body: "" });
+  const answer = await run(http, "tracker.issue", { issue: "BIG-1" });
+  expect(answer.attachments.map((file: { name: string; picture: unknown }) => [file.name, file.picture])).toEqual([
+    ["tela.png", { media_type: "image/png", data: PIXEL }],
+    ["notas.pdf", null],
+  ]);
+  const [got] = http.sentTo("GET", "/attachment/content/9");
+  expect(got.binary).toBe(true);
+  expect(got.headers?.authorization).toBe(BASIC);
+  expect(http.sentTo("GET", "/attachment/content/10")).toEqual([]);
 });
 
 test("an issue is drawn for the phone with the box that comments on it", async () => {
