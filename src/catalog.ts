@@ -54,7 +54,7 @@ const PROFILES: Record<string, Profile> = {
 
 const DESCRIPTIONS: Record<string, string> = {
   "tracker.create_issue": "Create an issue in the tracker and return its key and link.",
-  "tracker.issue": "Read one issue: title, status, description and link.",
+  "tracker.issue": "Read one issue: title, status, description, comments and image attachments.",
   "tracker.view": "Draw an issue for the phone app; to read it, use tracker.issue.",
   "tracker.comment": "Add a comment to an issue.",
   "tracker.statuses": "List the statuses an issue can be in, for a project.",

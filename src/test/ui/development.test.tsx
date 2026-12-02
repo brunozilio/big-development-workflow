@@ -179,6 +179,22 @@ describe("the development blocks on a step", () => {
     expect(fake.calls.map(([, action, args]) => [action, args])).toContainEqual(["tracker.comment", { issue: "K-1", body: "pronto" }]);
   });
 
+  test("an image attachment is shown and a document stays a name", async () => {
+    const issue = {
+      ...fixture("call-issue"),
+      attachments: [
+        { name: "tela.png", size: 8, picture: { media_type: "image/png", data: "iVBORw0KGgo=" } },
+        { name: "notas.pdf", size: 4 },
+      ],
+    };
+    fake.answer = () => issue;
+    const view = show("issue", { connection: "c1", key: "K-1" });
+    const img = await lib.waitFor(() => view.getByRole("img", { name: "tela.png" }), wait);
+    expect(img.getAttribute("src")).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(view.getByText("notas.pdf")).toBeTruthy();
+    expect(view.queryByRole("img", { name: "notas.pdf" })).toBeNull();
+  });
+
   test("a merge shows the change that goes in and sends the chosen method", async () => {
     fake.answer = () => ({ ref: "o/r#3", number: 3, title: "Loja virtual", state: "open", head: "big/x", base: "main", author: "dev" });
     const view = show("merge", { connection: "c1", change: "o/r#3", waiting: true, methods: ["squash", "merge"], action: "merge" });

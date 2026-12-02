@@ -55,6 +55,12 @@ function list(node: Node, marker: (index: number, item: Node) => string): string
 
 const INLINE = ["text", "hardBreak", "mention", "emoji", "inlineCard"];
 
+function mediaText(node: Node): string {
+  const found = node?.type === "media" ? [node] : children(node).filter((child) => child?.type === "media");
+  const listed = found.length > 0 ? found : [node];
+  return listed.map((media) => `![${textOf(media?.attrs?.alt) ?? "image"}]`).join("\n\n");
+}
+
 function block(node: Node): string {
   const type = node?.type;
   if (type === "paragraph") return inline(children(node));
@@ -69,6 +75,7 @@ function block(node: Node): string {
   if (type === "codeBlock") return `\`\`\`${textOf(node.attrs?.language) ?? ""}\n${inline(children(node))}\n\`\`\``;
   if (type === "blockquote") return children(node).map((child) => `> ${block(child)}`).join("\n");
   if (type === "rule") return "---";
+  if (type === "media" || type === "mediaSingle" || type === "mediaGroup") return mediaText(node);
   if (INLINE.includes(type)) return inline([node]);
   return children(node).map(block).join("\n\n");
 }

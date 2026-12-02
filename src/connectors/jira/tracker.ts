@@ -14,6 +14,7 @@ import { adfToMarkdown } from "./adf.ts";
 import { type Api, browse, jqlKey, jqlText, projectOf, search as searchJql, tool } from "./api.ts";
 import { extra, kindOf } from "./metadata.ts";
 import { TRANSITIONS, foundList, idOf, read as readOperation } from "./operations.ts";
+import { fileMeta, withPictures } from "./pictures.ts";
 import { overwritten } from "./overwritten.ts";
 import { projectPage, visibleProjects } from "./projects.ts";
 import { PHASES, phaseOf, schema } from "./schema.ts";
@@ -125,15 +126,7 @@ function subtask(api: Api, task) {
   return type === "" ? found : { ...found, type };
 }
 
-const attachment = (file) => ({
-  id: textAt(file, "/id"),
-  name: textAt(file, "/filename"),
-  url: textAt(file, "/content"),
-  mime: file?.mimeType ?? null,
-  size: file?.size ?? null,
-});
-
-export function issue(api: Api, key: string) {
+export function issue(api: Api, key: string, pictures = true) {
   const answer = read(api, key, [...ISSUE_FIELDS, api.flagField]);
   const fields = answer?.fields ?? null;
   const kind = textAt(fields, "/issuetype/name");
@@ -150,7 +143,7 @@ export function issue(api: Api, key: string) {
     assignee: person(fields?.assignee),
     impediment: { on: Array.isArray(flags) && flags.length > 0, reason: null },
     subtasks: items(fields, "subtasks").map((task) => subtask(api, task)),
-    attachments: items(fields, "attachment").map(attachment),
+    attachments: pictures ? withPictures(api, items(fields, "attachment")) : items(fields, "attachment").map(fileMeta),
     comments: comments(answer),
     updated: textAt(fields, "/updated"),
   };
