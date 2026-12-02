@@ -13,6 +13,7 @@ function commentsText(found) {
 
 function request(ctx, opts, issue, found, frames, unread) {
   const item = ctx.item;
+  if (typeof opts.prompt === "function") return inLanguage(ctx, opts.prompt(ctx.item, ctx));
   if (opts.prompt) return opts.prompt;
   const parts = [`Plan the delivery of this item: ${item.title ?? ""}`];
   const brief = issueBrief(found);

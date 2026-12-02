@@ -4,6 +4,7 @@ import { bindingOf } from "sdk/bindings.js";
 import { attempt, defined, effects, object, sourcesOf, unbound, waitOptions } from "workflows/steps/context.js";
 import { planOf } from "./context.js";
 import { keyPrefix } from "../statuses.js";
+import { NOVA_DEMANDA } from "../delivery-statuses.js";
 
 const UNTRACKED = "No issue tracker is connected, so the item continues without an issue.";
 
@@ -196,6 +197,7 @@ export default step({
     });
     const created = await ctx.call("tracker", "create_issue", args, options);
     if (!created) return ctx.skip({ created: false, reason: UNTRACKED });
+    await attempt(() => ctx.call("tracker", "transition", { issue: created.ref, status: opts.createStatus ?? NOVA_DEMANDA }, options));
     const subtasks = await subtasksOf(ctx, opts, plan, args.project, created.ref, options);
     const checked = await checkStatuses(ctx, opts, args.project, options);
     return ctx.pass(

@@ -1,12 +1,12 @@
 import { flow } from "./flow.js";
 
 const gitflow = flow({
-  branch: "feature/{issue}-{slug}",
+  branch: "{issue}",
   base: "develop",
   method: "squash",
   byType: {
-    Bug: { branch: "bugfix/{issue}-{slug}" },
-    Hotfix: { branch: "hotfix/{issue}-{slug}", base: "main", method: "merge" },
+    Bug: { branch: "{issue}" },
+    Hotfix: { branch: "{issue}", base: "main", method: "merge" },
   },
   promote: [
     { from: "develop", into: "release", method: "merge" },
@@ -15,11 +15,11 @@ const gitflow = flow({
 });
 
 const trunk = flow({
-  branch: "feature/{issue}-{slug}",
+  branch: "{issue}",
   method: "squash",
   byType: {
-    Bug: { branch: "bugfix/{issue}-{slug}" },
-    Hotfix: { branch: "hotfix/{issue}-{slug}" },
+    Bug: { branch: "{issue}" },
+    Hotfix: { branch: "{issue}" },
   },
 });
 

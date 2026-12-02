@@ -1,8 +1,36 @@
 import { type Json, type Loaded, load } from "./harness.ts";
 
 export const STEPS = [
-  "plan",
   "ticket",
+  "plan-negocio",
+  "plan-tecnico",
+  "cases",
+  "pronto-delivery",
+  "bootstrap",
+  "develop",
+  "checks",
+  "ready-pr",
+  "review-feature",
+  "ci-develop",
+  "merge-feature",
+  "promote-pr",
+  "review-release",
+  "merge-release",
+  "ci-release",
+  "desenvolvimento-out",
+  "manual-tests",
+  "accept",
+];
+
+export const SHIPPED_STEPS = [
+  "ticket",
+  "plan",
+  "gate",
+  "bootstrap",
+  "ready-pr",
+  "promote-pr",
+  "manual-tests",
+  "accept",
   "cases",
   "develop",
   "checks",

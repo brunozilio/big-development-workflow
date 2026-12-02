@@ -151,14 +151,17 @@ export function planOf(ctx, opts) {
 }
 
 export function branchOf(ctx, opts) {
-  return opts.branch ?? source(ctx, opts, "develop").branch ?? ctx.item.branch ?? null;
+  return opts.branch ?? source(ctx, opts, "bootstrap").branch ?? source(ctx, opts, "develop").branch ?? ctx.item.branch ?? null;
 }
 
 export function pullRequestsOf(ctx, opts) {
   if (typeof opts.pr === "string") return [{ ...source(ctx, opts, "pr"), prs: undefined, pr: opts.pr }];
   const found = source(ctx, opts, "pr");
   if (Array.isArray(found.prs) && found.prs.length > 0) return found.prs.filter((entry) => entry && entry.pr);
-  return found.pr ? [found] : sourcePullRequests(ctx);
+  if (found.pr) return [found];
+  const boot = source(ctx, opts, "bootstrap");
+  if (boot.pr) return [{ ...boot }];
+  return sourcePullRequests(ctx);
 }
 
 function belongs(entry, repository) {

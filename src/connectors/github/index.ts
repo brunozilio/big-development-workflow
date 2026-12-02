@@ -68,6 +68,7 @@ export function alternatives({ language }: { language: Language }) {
 
 const ACTIONS: Record<string, (connection: any, args: Record<string, any>, key: string) => unknown> = {
   "code.open_pull_request": reviews.openPullRequest,
+  "code.update_pull_request": reviews.updatePullRequest,
   "code.pull_request": reviews.pullRequest,
   "code.files_diff": reviews.filesDiff,
   "code.review_comments": reviews.reviewComments,

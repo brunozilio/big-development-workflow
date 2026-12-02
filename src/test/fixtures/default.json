@@ -6,13 +6,39 @@
     "workflow": "entrega",
     "title": "Exportar extrato em CSV",
     "labels": [],
-    "issue": null,
+    "issue": "LOJA-12",
+    "git": {
+      "r": {
+        "head": "LOJA-12",
+        "base": "develop",
+        "method": "squash",
+        "promote": [{ "from": "develop", "into": "release", "method": "merge" }]
+      }
+    },
     "input": null,
     "language": "pt-BR",
     "checks": [
       "bun run lint",
       "bun test"
-    ]
+    ],
+    "application": {
+      "id": "app",
+      "name": "Loja",
+      "bindings": {
+        "tracker": { "connection": "cj", "value": "LOJA" }
+      },
+      "repositories": [
+        {
+          "id": "r",
+          "directory": "/src",
+          "bindings": {
+            "code": { "connection": "cw", "value": "acme/loja", "capabilities": ["code", "pipelines"] },
+            "tests": { "connection": "cz", "value": "LOJA", "capabilities": ["tests"] }
+          },
+          "verify": ["bun run lint", "bun test"]
+        }
+      ]
+    }
   },
   "replies": {
     "tracker.schema": {
@@ -23,23 +49,24 @@
           "level": 1,
           "children": [],
           "statuses": [
-            {
-              "name": "A fazer",
-              "category": "todo"
-            },
-            {
-              "name": "Fazendo",
-              "category": "doing"
-            },
-            {
-              "name": "Feito",
-              "category": "done"
-            }
+            { "name": "NOVA DEMANDA", "category": "todo" },
+            { "name": "REF. NEGÓCIO IN", "category": "todo" },
+            { "name": "REF. NEGÓCIO OUT", "category": "todo" },
+            { "name": "REF. TÉCNICO IN", "category": "todo" },
+            { "name": "REF TÉCNICO OUT", "category": "todo" },
+            { "name": "PRONTO DELIVERY", "category": "todo" },
+            { "name": "DESENVOLVIMENTO IN", "category": "doing" },
+            { "name": "DESENVOLVIMENTO OUT", "category": "doing" },
+            { "name": "TESTE IN", "category": "doing" },
+            { "name": "AGUARDANDO ACEITE", "category": "doing" },
+            { "name": "CONCLUÍDO", "category": "done" },
+            { "name": "CANCELADO", "category": "done" }
           ]
         }
       ]
     },
     "status.set": null,
+    "impediment.set": null,
     "agent": {
       "$when": [
         {
@@ -304,6 +331,19 @@
           ]
         },
         {
+          "$match": {
+            "args": {
+              "command": "git "
+            }
+          },
+          "$reply": {
+            "code": 0,
+            "output": "",
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        {
           "$reply": {
             "code": 0,
             "output": "12 pass\n0 fail",
@@ -313,12 +353,36 @@
         }
       ]
     },
+    "tracker.transition": {
+      "ref": "LOJA-12",
+      "status": "NOVA DEMANDA",
+      "changed": true
+    },
+    "code.update_pull_request": {
+      "ref": "acme/loja#51",
+      "draft": false,
+      "state": "open"
+    },
+    "code.pull_request": {
+      "ref": "acme/loja#51",
+      "number": 51,
+      "title": "LOJA-12 - Exportar extrato em CSV",
+      "url": "https://github.com/acme/loja/pull/51",
+      "head": "LOJA-12",
+      "base": "develop",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "checks": [],
+      "reviews": [],
+      "updated": "2026-11-29T15:00:00Z"
+    },
     "code.open_pull_request": {
       "ref": "acme/loja#51",
       "number": 51,
       "title": "LOJA-12 - Exportar extrato em CSV",
       "url": "https://github.com/acme/loja/pull/51",
-      "head": "feature/LOJA-12-exportar-extrato-em-csv",
+      "head": "LOJA-12",
       "base": "develop",
       "state": "open",
       "draft": false,
@@ -332,7 +396,7 @@
           "$match": {
             "args": {
               "args": {
-                "ref": "feature/LOJA-12-exportar-extrato-em-csv"
+                "ref": "LOJA-12"
               }
             }
           },
@@ -518,6 +582,36 @@
           },
           "$reply": {
             "action": "approve_deploy",
+            "values": {},
+            "by": "ana"
+          }
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [{ "type": "actions" }]
+            }
+          },
+          "$replies": [
+            { "action": "start_tests", "values": {}, "by": "ana" },
+            { "action": "accept", "values": {}, "by": "ana" }
+          ]
+        },
+        {
+          "$match": {
+            "args": {
+              "view": [{ "type": "form" }]
+            }
+          },
+          "$reply": {
+            "action": "submit",
+            "values": { "status": "passed", "evidence": "ok" },
+            "by": "ana"
+          }
+        },
+        {
+          "$reply": {
+            "action": "approve",
             "values": {},
             "by": "ana"
           }

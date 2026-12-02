@@ -82,6 +82,18 @@ export function openPullRequest(api: Api, args: Args, key: string) {
   }
 }
 
+export function updatePullRequest(api: Api, args: Args, key: string) {
+  const [repo, number] = pullOf(api, args);
+  const patch: Record<string, unknown> = {};
+  if (args?.draft === false) patch.draft = false;
+  const title = optionalText(args, "title");
+  if (title !== undefined) patch.title = title;
+  const body = optionalText(args, "body");
+  if (body !== undefined) patch.body = marked(api.command, body, key);
+  const pull = send(api, "PATCH", `/repos/${repo}/pulls/${number}`, patch);
+  return pullSummary(api, repo, pull, false);
+}
+
 const check = (run: any) => ({ name: run?.name ?? null, state: state(run?.status, run?.conclusion), url: run?.html_url ?? null });
 
 const review = (api: Api, found: any) => ({
