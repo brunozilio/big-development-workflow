@@ -7,22 +7,18 @@ const BASE = "https://api.zephyrscale.smartbear.com/v2";
 
 const bodyOf = (http: FakeHttp, at: number) => JSON.parse(http.sent[at].body ?? "null");
 
-test("the smartbear sign in is the default and an api token the alternative", async () => {
+test("the sign-in asks for the region and a Zephyr API token", async () => {
   const loaded = await zephyr();
-  expect(loaded.provider().auth.kind).toBe("loopback");
-  const alternatives = loaded.alternatives("pt");
-  expect(alternatives).toHaveLength(1);
-  const [alternative] = alternatives;
-  expect([alternative.key, alternative.label]).toEqual(["api_token", "Usar API token"]);
-  const spec = alternative.auth;
-  expect(spec.kind).toBe("token");
-  expect(spec.form).toBe("json");
-  expect(spec.fields.map((field: any) => field.name)).toEqual(["region", "token"]);
-  expect(spec.fields[0].value).toBe("us");
-  expect(spec.fields[0].setting).toBe(true);
-  expect(spec.fields[0].help).toContain("eu");
-  expect(spec.fields[1].setting).toBe(false);
-  expect(spec.fields[1].help).toContain("Zephyr API Access Tokens");
+  const auth = loaded.provider("pt").auth;
+  expect(auth.kind).toBe("token");
+  expect(auth.form).toBe("json");
+  expect(auth.fields.map((field: any) => field.name)).toEqual(["region", "token"]);
+  expect(auth.fields[0].value).toBe("us");
+  expect(auth.fields[0].setting).toBe(true);
+  expect(auth.fields[0].help).toContain("eu");
+  expect(auth.fields[1].setting).toBe(false);
+  expect(auth.fields[1].help).toContain("Zephyr API Access Tokens");
+  expect(loaded.alternatives("pt")).toEqual([]);
 });
 
 test("an api token reaches the rest api of its region and keeps the region", async () => {

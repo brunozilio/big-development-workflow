@@ -50,21 +50,19 @@ const fieldsPage = (fields: unknown[]) => ({ fields, maxResults: 200, startAt: 0
 
 const bodyOf = (http: FakeHttp, method: string, part: string) => JSON.parse(http.sentTo(method, part)[0]?.body ?? "null");
 
-test("the service account alternative asks for the site, the email and a scoped token", async () => {
+test("the sign-in asks for the site, the email and a scoped token", async () => {
   const { loaded } = await service(new FakeHttp());
   for (const language of ["en", "es", "pt-BR"] as const) {
-    const [alternative] = loaded.alternatives(language as never);
-    expect(alternative.key).toBe("api_token");
-    expect(alternative.auth).toMatchObject({ kind: "token", form: "basic", holder: "service" });
-    const fields = alternative.auth.fields;
+    const auth = loaded.provider(language as never).auth;
+    expect(auth).toMatchObject({ kind: "token", form: "basic", holder: "service" });
+    const fields = auth.fields;
     expect(fields.map((field: { name: string }) => field.name)).toEqual(["site_url", "email", "token"]);
     expect(fields.map((field: { setting: boolean }) => field.setting)).toEqual([true, false, false]);
     expect(fields[2].secret).toBe(true);
     expect(fields[2].help).toContain("admin.atlassian.com");
     expect(fields[2].help).toContain("read:jira-work write:jira-work");
   }
-  expect(loaded.alternatives("pt-BR" as never)[0].label).toBe("Usar conta de serviço");
-  expect(loaded.provider().auth).toEqual({ kind: "loopback" });
+  expect(loaded.alternatives("pt-BR" as never)).toEqual([]);
 });
 
 test("the service account finds the cloud id of the site and its projects over REST", async () => {

@@ -4,7 +4,7 @@ import { restBase } from "./rest.ts";
 import { issue } from "./tracker.ts";
 
 const NO_UPLOAD =
-  "Jira refused the upload. Attachments go through the Jira REST API: connect Jira with a service account and an API token with the scope write:jira-work (the sign-in of the Atlassian MCP server does not allow uploads).";
+  "Jira refused the upload. Check the service account and that the API token has the scope write:jira-work and access to the space.";
 
 type Wanted = { name: string; contentType: string; base64: string };
 

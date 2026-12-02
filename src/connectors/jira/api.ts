@@ -2,9 +2,6 @@ import { type Creds, type Language, NO_PROJECT, blocked, fail, messages as sdkMe
 import { restTool } from "./rest.ts";
 
 export const NO_SITE = "Reconnect Jira and choose the site.";
-export const NO_SITES =
-  "No Jira site was found in this Atlassian account. Check that the account has access to Jira and connect again.";
-
 export const NO_TENANT = "No Jira site was found at this address. Use the address of the site, for example https://acme.atlassian.net.";
 
 export const messages = ({ language }: { language: Language }): Record<string, string> => ({
@@ -16,28 +13,18 @@ export const messages = ({ language }: { language: Language }): Record<string, s
     "No se encontró el sitio de Jira en esta dirección. Usa la dirección del sitio, por ejemplo https://acme.atlassian.net.",
     "O site do Jira não foi encontrado nesse endereço. Use o endereço do site, por exemplo https://acme.atlassian.net.",
   ),
-  [NO_SITES]: pick(
-    language,
-    NO_SITES,
-    "No se encontró ningún sitio de Jira en esta cuenta de Atlassian. Comprueba que la cuenta tiene acceso a Jira y vuelve a conectar.",
-    "Nenhum site do Jira foi encontrado nesta conta Atlassian. Confira se a conta tem acesso ao Jira e conecte de novo.",
-  ),
 });
 
 export const DEFAULT_FLAG_FIELD = "customfield_10021";
 
 export type Api = {
   ctx: any;
-  url: string;
   token: string;
   cloud: string;
   site: string;
   flagField: string;
-  rest: boolean;
   project?: string;
 };
-
-export const isService = (token: string) => token.startsWith("Basic ");
 
 export const siteUrl = (site: string) => site.trim().replace(/\/+$/, "");
 
@@ -45,23 +32,20 @@ export function apiOf(ctx, creds: Creds): Api {
   const cloud = setting(creds, "cloud_id") ?? blocked(NO_SITE);
   return {
     ctx,
-    url: ctx.config.mcp_url,
     token: creds.token,
     cloud,
     site: siteUrl(setting(creds, "site_url") ?? ""),
     flagField: setting(creds, "flag_field") ?? DEFAULT_FLAG_FIELD,
-    rest: isService(creds.token),
     project: setting(creds, "project"),
   };
 }
 
 export function siteApi(ctx, token: string, cloud: string, site = ""): Api {
-  return { ctx, url: ctx.config.mcp_url, token, cloud, site: siteUrl(site), flagField: DEFAULT_FLAG_FIELD, rest: isService(token) };
+  return { ctx, token, cloud, site: siteUrl(site), flagField: DEFAULT_FLAG_FIELD };
 }
 
 export function raw(api: Api, name: string, args: Record<string, unknown>) {
-  if (api.rest) return restTool(api, name, args);
-  return api.ctx.mcp.call({ url: api.url, token: api.token, tool: name, arguments: args });
+  return restTool(api, name, args);
 }
 
 export function tool(api: Api, name: string, args: Record<string, unknown>) {

@@ -5,6 +5,7 @@ import {
   type Creds,
   type Language,
   type SecretPatterns,
+  connect,
   fail,
   json,
   optionalText,
@@ -14,16 +15,13 @@ import {
   settingField,
   text,
   textAt,
-  tokenAlternative,
   tokenField,
   unknownAction,
-  words,
 } from "sdk/connectors/index.ts";
 import { type Condition, binding, labelled, options, projectOptions } from "sdk/connectors/contracts.ts";
 import { conditioned, tracker } from "../../catalog.ts";
 import { LABELS } from "../labels.ts";
-import { items } from "sdk/connectors/mcp.ts";
-import { NO_SITE, NO_SITES, NO_TENANT, apiOf, isService, projectOf, siteApi, siteUrl } from "./api.ts";
+import { NO_SITE, NO_TENANT, apiOf, projectOf, siteApi, siteUrl } from "./api.ts";
 
 export { messages } from "./api.ts";
 import { attach } from "./attach.ts";
@@ -38,13 +36,7 @@ export { poll } from "./events.ts";
 export { events } from "./catalog.ts";
 
 export const config: ConfigSchema = {
-  mcp_url: { required: true, default: "https://mcp.atlassian.com/v2/mcp", description: "The Atlassian MCP server" },
-  rest_gateway: { required: true, default: "https://api.atlassian.com/ex/jira", description: "The Jira REST gateway, used by service account connections and for attachments" },
-  scopes: {
-    required: true,
-    default: "read:jira:agent-interface write:jira:agent-interface search:jira:agent-interface read:me read:account offline_access",
-    description: "The OAuth scopes, separated by spaces",
-  },
+  rest_gateway: { required: true, default: "https://api.atlassian.com/ex/jira", description: "The Jira REST gateway" },
 };
 
 const CONDITIONS: Record<string, Condition> = {
@@ -52,13 +44,14 @@ const CONDITIONS: Record<string, Condition> = {
   "tracker.update_issue": { arg: "expected", from: { "tracker.issue": "/result/updated" }, replaced: "/result/replaced" },
 };
 
-export function provider() {
+export function provider({ language }: { language?: Language } = {}, _ctx) {
+  const lang = language ?? "pt-BR";
   return {
     schema_version: 2,
     name: "Jira",
     logo: "logo.svg",
     capabilities: ["tracker"],
-    auth: { kind: "loopback" },
+    auth: { kind: "token", fields: serviceFields(lang), form: "basic", holder: "service" },
     actions: labelled(conditioned([...tracker(), options("tracker")], CONDITIONS), LABELS),
     chooses: ["cloud_id"],
   };
@@ -73,7 +66,7 @@ export function presentation({ language }: { language: Language }) {
     description: pick(language, "Your Atlassian account", "Tu cuenta de Atlassian", "Sua conta Atlassian"),
     group: "tracker",
     group_label: pick(language, "Tasks", "Tareas", "Tarefas"),
-    button: pick(language, "Continue on Atlassian", "Continuar en Atlassian", "Continuar na Atlassian"),
+    button: connect(language),
     site: pick(language, "Atlassian", "de Atlassian", "da Atlassian"),
     choose_title: pick(language, "Jira site", "Sitio de Jira", "Site do Jira"),
     hidden: false,
@@ -107,20 +100,6 @@ function serviceFields(language: Language) {
   const token = tokenField("token", pick(language, "Scoped API token", "API token con scopes", "API token com scopes"), serviceHelp(language), true);
   return [site, email, token];
 }
-
-export function alternatives({ language }: { language: Language }) {
-  const label = pick(language, "Use a service account", "Usar una cuenta de servicio", "Usar conta de serviço");
-  const site = pick(language, "Atlassian", "de Atlassian", "da Atlassian");
-  const found = tokenAlternative(language, "api_token", label, site, serviceFields(language), "basic");
-  return [{ ...found, auth: { ...found.auth, holder: "service" } }];
-}
-
-export const signIn = {
-  name: (_, ctx) => ctx.config.mcp_url,
-  begin: ({ port }, ctx) => ctx.oauth.mcp.begin({ server: ctx.config.mcp_url, port, scopes: words(ctx.config.scopes) }),
-  exchange: ({ authorization, code, now }, ctx) => ctx.oauth.mcp.exchange({ server: ctx.config.mcp_url, authorization, code, now, scopes: words(ctx.config.scopes) }),
-  refresh: ({ grant, now }, ctx) => ctx.oauth.mcp.refresh({ server: ctx.config.mcp_url, grant, now, scopes: words(ctx.config.scopes) }),
-};
 
 type Input = { action: string; args: Record<string, any>; creds: Creds; idempotencyKey: string };
 
@@ -181,14 +160,6 @@ function siteSettings(site, found: { key: string }[]) {
   return settings;
 }
 
-function projectsOf(ctx, token: string, id: string) {
-  try {
-    return visibleProjects(siteApi(ctx, token, id));
-  } catch (_) {
-    return [];
-  }
-}
-
 function tenantOf(ctx, site: string): string {
   if (!/^https:\/\/[^/?#\s]+$/i.test(site)) fail("permanent", NO_TENANT);
   const answer = send(ctx, { method: "GET", url: `${site}/_edge/tenant_info`, headers: { accept: "application/json" } });
@@ -196,21 +167,10 @@ function tenantOf(ctx, site: string): string {
   return id === "" ? fail("permanent", NO_TENANT) : id;
 }
 
-function serviceAccounts(ctx, creds: Creds) {
+export function accounts({ creds }: { creds: Creds }, ctx) {
   const given = siteUrl(setting(creds, "site_url") ?? fail("permanent", NO_SITE));
   const site = /^[a-z][a-z0-9+.-]*:\/\//i.test(given) ? given : `https://${given}`;
   const id = tenantOf(ctx, site);
   const found = { cloudId: id, url: site, name: site.replace(/^https:\/\//i, "") };
   return [{ id, label: siteLabel(found), settings: siteSettings(found, visibleProjects(siteApi(ctx, creds.token, id, site))) }];
-}
-
-export function accounts({ creds }: { creds: Creds }, ctx) {
-  if (isService(creds.token)) return serviceAccounts(ctx, creds);
-  const answer = ctx.mcp.call({ url: ctx.config.mcp_url, token: creds.token, tool: "getAccessibleAtlassianResources", arguments: {} });
-  const sites = items(answer, "resources").filter((site) => siteId(site) !== "");
-  if (sites.length === 0) throw new Error(NO_SITES);
-  return sites.map((site) => {
-    const id = siteId(site);
-    return { id, label: siteLabel(site), settings: siteSettings(site, projectsOf(ctx, creds.token, id)) };
-  });
 }

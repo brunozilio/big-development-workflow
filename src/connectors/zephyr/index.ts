@@ -1,4 +1,20 @@
-import { type ConfigSchema, type Creds, type Language, fail, isObject, optionalText, pick, setting, settingField, text, textAt, tokenAlternative, tokenField, unknownAction, useApiToken, words } from "sdk/connectors/index.ts";
+import {
+  type ConfigSchema,
+  type Creds,
+  type Language,
+  RECONNECT,
+  connect,
+  fail,
+  isObject,
+  optionalText,
+  pick,
+  setting,
+  settingField,
+  text,
+  textAt,
+  tokenField,
+  unknownAction,
+} from "sdk/connectors/index.ts";
 import { binding, options, projectOptions } from "sdk/connectors/contracts.ts";
 import { tests } from "../../catalog.ts";
 import { items } from "sdk/connectors/mcp.ts";
@@ -10,21 +26,28 @@ export { messages } from "sdk/connectors/index.ts";
 
 export const API_TOKEN = "api_token";
 
-type Ctx = { config: { mcp_url: string; oauth_redirect: string; scopes: string; region: string; regions: string } } & Record<string, any>;
+type Ctx = { config: { region: string; regions: string } } & Record<string, any>;
 
 export const config: ConfigSchema = {
-  mcp_url: { required: true, default: "https://zephyr.mcp.smartbear.com/mcp", description: "The Zephyr MCP server" },
   region: { default: "us", description: "The REST API region used when none is entered" },
   regions: {
     default: "us=https://api.zephyrscale.smartbear.com/v2 eu=https://eu.api.zephyrscale.smartbear.com/v2",
     description: "The REST API of each region as region=base URL, separated by spaces",
   },
-  oauth_redirect: { required: true, default: "http://127.0.0.1:33418/oauth/callback", description: "Where the sign-in returns, on this computer" },
-  scopes: { required: true, default: "api", description: "The OAuth scopes, separated by spaces" },
 };
 
-export function provider() {
-  return { schema_version: 2, name: "Zephyr", logo: "logo.svg", capabilities: ["tests"], auth: { kind: "loopback" }, actions: [...tests(), options("tests")] };
+export function provider({ language }: { language?: Language } = {}, ctx: Ctx) {
+  const lang = language ?? "pt-BR";
+  const label = pick(lang, "Zephyr API token", "API token de Zephyr", "API token do Zephyr");
+  const fields = [regionField(lang, ctx), tokenField("token", label, tokenHelp(lang), true)];
+  return {
+    schema_version: 2,
+    name: "Zephyr",
+    logo: "logo.svg",
+    capabilities: ["tests"],
+    auth: { kind: "token", fields, form: "json", holder: "service" },
+    actions: [...tests(), options("tests")],
+  };
 }
 
 export function presentation({ language }: { language: Language }) {
@@ -32,8 +55,8 @@ export function presentation({ language }: { language: Language }) {
     description: pick(language, "Your Zephyr Scale account", "Tu cuenta de Zephyr Scale", "Sua conta Zephyr Scale"),
     group: "tests",
     group_label: pick(language, "Tests", "Pruebas", "Testes"),
-    button: pick(language, "Continue on SmartBear", "Continuar en SmartBear", "Continuar na SmartBear"),
-    site: pick(language, "SmartBear", "de SmartBear", "da SmartBear"),
+    button: connect(language),
+    site: pick(language, "Zephyr", "de Zephyr", "do Zephyr"),
     choose_title: pick(language, "Zephyr account", "Cuenta de Zephyr", "Conta do Zephyr"),
     hidden: false,
     capability_labels: { tests: pick(language, "test cases, cycles and executions", "casos, ciclos y ejecuciones de prueba", "casos, ciclos e execuções de teste") },
@@ -62,30 +85,6 @@ function regionField(language: Language, ctx: Ctx) {
   return settingField(REGION, label, help, ctx.config.region);
 }
 
-export function alternatives({ language }: { language: Language }, ctx: Ctx) {
-  const label = pick(language, "Zephyr API token", "API token de Zephyr", "API token do Zephyr");
-  const site = pick(language, "Zephyr", "de Zephyr", "do Zephyr");
-  const fields = [regionField(language, ctx), tokenField("token", label, tokenHelp(language), true)];
-  const alternative = tokenAlternative(language, API_TOKEN, useApiToken(language), site, fields, "json");
-  return [{ ...alternative, auth: { ...alternative.auth, holder: "service" } }];
-}
-
-const portOf = (redirect: string) => {
-  if (redirect.includes("{port}")) return null;
-  const found = /^[a-z]+:\/\/[^/:]+:(\d+)/i.exec(redirect);
-  return found ? Number(found[1]) : null;
-};
-
-const flow = (ctx: Ctx) => ({ server: ctx.config.mcp_url, redirect: ctx.config.oauth_redirect, scopes: words(ctx.config.scopes) });
-
-export const signIn = {
-  name: (_: unknown, ctx: Ctx) => ctx.config.mcp_url,
-  port: (_: unknown, ctx: Ctx) => portOf(ctx.config.oauth_redirect),
-  begin: ({ port }, ctx: Ctx) => ctx.oauth.mcp.begin({ ...flow(ctx), port }),
-  exchange: ({ authorization, code, now }, ctx: Ctx) => ctx.oauth.mcp.exchange({ ...flow(ctx), authorization, code, now }),
-  refresh: ({ grant, now }, ctx: Ctx) => ctx.oauth.mcp.refresh({ ...flow(ctx), grant, now }),
-};
-
 function restToken(token: string): string | undefined {
   try {
     const parsed = JSON.parse(token);
@@ -103,14 +102,8 @@ function restBase(ctx: Ctx, creds: Creds): string {
 }
 
 function apiOf(ctx: Ctx, creds: Creds): Api {
-  const token = restToken(creds.token);
-  if (token !== undefined) return { tool: restTool(ctx, token, restBase(ctx, creds)), project: setting(creds, "project"), ctx };
-  const url = ctx.config.mcp_url;
-  return {
-    tool: (name: string, args: unknown) => ctx.mcp.call({ url, token: creds.token, tool: name, arguments: args }),
-    project: setting(creds, "project"),
-    ctx,
-  };
+  const token = restToken(creds.token) ?? fail("auth", RECONNECT);
+  return { tool: restTool(ctx, token, restBase(ctx, creds)), project: setting(creds, "project"), ctx };
 }
 
 function projectOf(project: unknown) {

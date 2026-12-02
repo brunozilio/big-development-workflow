@@ -1,5 +1,5 @@
 import { authorized, idAt, send, textAt } from "sdk/connectors/index.ts";
-import { type Api, tool } from "./api.ts";
+import { type Api } from "./api.ts";
 import { restBase } from "./rest.ts";
 
 const MOST = 3;
@@ -41,19 +41,6 @@ function contentUrl(api: Api, file): string {
   return id === "" ? "" : `${restBase(api)}/rest/api/3/attachment/content/${encodeURIComponent(id)}`;
 }
 
-function linkOf(value, depth = 0): string {
-  if (depth > 4 || value === null || typeof value !== "object") return "";
-  for (const key of ["downloadUrl", "url"]) {
-    const found = value[key];
-    if (typeof found === "string" && /^https?:\/\//.test(found)) return found;
-  }
-  for (const inner of Object.values(value)) {
-    const found = linkOf(inner, depth + 1);
-    if (found !== "") return found;
-  }
-  return "";
-}
-
 function fetched(api: Api, url: string, auth: boolean): string {
   if (url === "") return "";
   const headers = auth ? { ...authorized(api.token), accept: "*/*" } : { accept: "*/*" };
@@ -61,29 +48,7 @@ function fetched(api: Api, url: string, auth: boolean): string {
   return answer.status === 200 ? (answer.base64 ?? "") : "";
 }
 
-function granted(api: Api, id: string): string {
-  const inputs = { attachmentId: id };
-  try {
-    return linkOf(tool(api, "executeRead", { name: "downloadJiraIssueAttachment", inputs }));
-  } catch {
-    return linkOf(tool(api, "downloadJiraIssueAttachment", inputs));
-  }
-}
-
-function signed(api: Api, file): string {
-  if (api.rest) return "";
-  const id = idAt(file, "/id");
-  if (id === "") return "";
-  try {
-    return fetched(api, granted(api, id), false);
-  } catch {
-    return "";
-  }
-}
-
 function bytes(api: Api, file): string {
-  const got = signed(api, file);
-  if (got !== "") return got;
   try {
     return fetched(api, contentUrl(api, file), true);
   } catch {

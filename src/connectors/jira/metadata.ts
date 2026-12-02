@@ -148,7 +148,7 @@ function one(kind: string, choices: boolean, text: string) {
 
 function shaped(api: Api, field, value) {
   if (field === undefined || typeof value !== "string") return value;
-  if (api.rest && richText(field)) return markdownToAdf(value);
+  if (richText(field)) return markdownToAdf(value);
   const choices = items(field, "allowedValues").length > 0;
   const kind = textAt(field, "/schema/type");
   if (kind === "array") return [one(textAt(field, "/schema/items"), choices, value)];
