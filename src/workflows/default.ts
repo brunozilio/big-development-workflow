@@ -2,13 +2,13 @@ import { workflow, on } from "sdk";
 import { plan, ticket, cases, gate, bootstrap, develop, checks, readyPr, review, ci, merge, promotePr, manualTests, accept } from "../steps/index.js";
 import { branches } from "../branches.ts";
 import { pullRequest } from "../output.ts";
-import { reconcile } from "../reconcile.js";
+import { reconcileWith } from "../reconcile.js";
 import { planTecnico } from "../plan-prompts.js";
 import { AGUARDANDO_ACEITE, CONCLUIDO, DELIVERY_STATUSES, DESENVOLVIMENTO_IN, DESENVOLVIMENTO_OUT, NOVA_DEMANDA, PRONTO_DELIVERY, REF_NEGOCIO_IN, REF_NEGOCIO_OUT, REF_TECNICO_IN, REF_TECNICO_OUT, TESTE_IN } from "../delivery-statuses.js";
 
 export default workflow({
   schema_version: 1,
-  reconcile,
+  reconcile: reconcileWith({ status: null }),
   name: "entrega",
   default: true,
   accepts: ["issue", "text"],
