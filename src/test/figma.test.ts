@@ -159,18 +159,10 @@ test("a session account calls the host with its cookie", async () => {
   expect(http.sent[0].headers?.cookie).toBe("figma.session=s1");
 });
 
-test("the files are read from the api host, with the token or with the session", async () => {
-  const session = creds(`{"cookies":"figma.session=s1","fuid":"7"}`);
-  const url = "https://www.figma.com/design/AbC123/App?node-id=12-34";
-  for (const given of [creds(PERSONAL), session]) {
-    const http = new FakeHttp().once("GET", "/v1/files/AbC123/nodes", 200, NODES).once("GET", "/v1/images/AbC123", 200, { images: {} });
-    expect((await checkedCall(await figma(http, given), "design.frame", { url })).name).toBe("Cadastro");
-    expect(http.sent.every((request) => request.url.startsWith("https://api.figma.com/v1/"))).toBe(true);
-  }
-  const refused = new FakeHttp().once("GET", "/v1/files/AbC123/nodes", 403, { status: 403, err: "Invalid token" });
-  const told = await failure(checkedCall(await figma(refused, session), "design.frame", { url }));
-  expect(told.kind).toBe("permanent");
-  expect(told.message).toContain("personal access token");
+test("the token reads the files from the api host", async () => {
+  const http = new FakeHttp().once("GET", "/v1/files/AbC123/nodes", 200, NODES).once("GET", "/v1/images/AbC123", 200, { images: {} });
+  await frame(http, "https://www.figma.com/design/AbC123/App?node-id=12-34");
+  expect(http.sent.every((request) => request.url.startsWith("https://api.figma.com/v1/"))).toBe(true);
 });
 
 test("a signed in account calls figma with a bearer token", async () => {

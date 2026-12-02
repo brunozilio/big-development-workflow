@@ -1,6 +1,8 @@
 import { type ConfigSchema, type Creds, type Language, type SecretPatterns, checked, fail, json, pick, send, siteOf, text, textOf, tokenAlternative, tokenField, unknownAction } from "sdk/connectors/index.ts";
 import { design } from "./contracts.ts";
-import { base, heldBy, restBase, userOf } from "./login.ts";
+import { nodesOf } from "./live.ts";
+import { type Session, base, heldBy, restBase, userOf } from "./login.ts";
+import { guidOf, scene } from "./scene.ts";
 
 export { session } from "./login.ts";
 
@@ -8,8 +10,6 @@ const MOST_TEXTS = 200;
 const MOST_LINES = 150;
 const DEEPEST = 5;
 const MOST_PICTURE = 5 * 1024 * 1024;
-const SESSION_UNREAD =
-  "Figma did not let this sign-in read the file. Reconnect Figma with a personal access token (Settings › Security, scope file_content:read) to read designs.";
 const KINDS = new Set(["file", "design", "proto", "board", "slides", "buzz", "make"]);
 
 type Ctx = { config: { host: string } } & Record<string, any>;
@@ -19,7 +19,7 @@ export const config: ConfigSchema = {
   protocol: { description: "The scheme of the desktop app's links; the first label of the host by default" },
 };
 
-type Api = { ctx: Ctx; headers: Record<string, string>; session: boolean };
+type Api = { ctx: Ctx; headers: Record<string, string>; session: Session | null };
 
 export type Link = { file: string; node?: string };
 
@@ -72,12 +72,11 @@ function headersOf(token: string): Record<string, string> {
 }
 
 function apiOf(ctx: Ctx, creds: Creds): Api {
-  return { ctx, headers: headersOf(creds.token), session: heldBy(creds.token) !== null };
+  return { ctx, headers: headersOf(creds.token), session: heldBy(creds.token) };
 }
 
 function get(api: Api, path: string) {
   const answer = send(api.ctx, { method: "GET", url: `${restBase(api.ctx)}${path}`, headers: api.headers });
-  if (api.session && [401, 403].includes(answer.status)) return fail("permanent", SESSION_UNREAD);
   return json(checked(answer));
 }
 
@@ -137,8 +136,28 @@ function picture(api: Api, image: string | null) {
   return { media_type: "image/png", data };
 }
 
+function metadata(api: Api, file: string) {
+  const answer = send(api.ctx, { method: "GET", url: `${base(api.ctx)}/api/file_metadata/${file}`, headers: api.headers });
+  if ([403, 404].includes(answer.status)) return fail("permanent", `this Figma account cannot open the file ${file}`);
+  return json(checked(answer))?.meta ?? {};
+}
+
+function opened(api: Api, session: Session, link: Link, url: string) {
+  const file = String(metadata(api, link.file).name ?? "");
+  const node = link.node ? guidOf(link.node) : null;
+  if (link.node && node === null) return fail("permanent", `${link.node} is not a Figma node; check the link`);
+  const root = scene(nodesOf(api.ctx, session.cookies, link.file, node), node);
+  if (root === null) return fail("permanent", `the Figma file ${link.file} has no node ${link.node ?? ""}; check the link`);
+  const lines: string[] = [];
+  const texts: string[] = [];
+  walk(root, 0, lines, texts);
+  const ref = link.node ? `${link.file}:${link.node}` : link.file;
+  return { ref, name: root.name, file, url, texts, outline: lines.join("\n"), image: null, picture: null };
+}
+
 export function frame(api: Api, url: string) {
   const link = linkOf(api.ctx, url);
+  if (api.session) return opened(api, api.session, link, url);
   const whole = link.node ? get(api, `/v1/files/${link.file}/nodes?ids=${encodeURIComponent(link.node)}`) : get(api, `/v1/files/${link.file}?depth=3`);
   const root = link.node ? whole?.nodes?.[link.node]?.document : whole?.document;
   if (!root) return fail("permanent", `the Figma file ${link.file} has no node ${link.node ?? ""}; check the link`);

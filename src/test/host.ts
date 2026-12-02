@@ -1,4 +1,5 @@
 import { createHash, createHmac, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { zstdDecompressSync } from "node:zlib";
 
 import { sections } from "./config.ts";
 
@@ -103,6 +104,8 @@ function shownAs(bytes: Buffer, encoding: string): string {
       return bytes.toString("base64");
     case "base64url":
       return bytes.toString("base64url");
+    case "latin1":
+      return bytes.toString("latin1");
     default:
       throw new Error(`no encoding is called ${encoding}`);
   }
@@ -140,6 +143,7 @@ export type Options = {
   now?: number;
   mcp?: Mcp;
   oauth?: Mcp;
+  socket?: Mcp;
 };
 
 export class Host {
@@ -157,6 +161,7 @@ export class Host {
     if (name === "http") return this.http.handle(args);
     if (name.startsWith("mcp.")) return this.delegated(this.options.mcp, name, args);
     if (name.startsWith("oauth.")) return this.delegated(this.options.oauth, name, args);
+    if (name.startsWith("socket.")) return this.delegated(this.options.socket, name, args);
     return this.local(name, args ?? {});
   }
 
@@ -184,6 +189,8 @@ export class Host {
         return signed(args);
       case "encoding.convert":
         return shownAs(bytesOf(args.data, args.from), args.to);
+      case "encoding.inflate":
+        return shownAs(zstdDecompressSync(bytesOf(args.data, args.from).subarray(Number(args.skip ?? 0))), args.to);
       case "clock.now":
         return this.now;
       case "clock.millis":
